@@ -40,6 +40,7 @@ test('a submarine takes damage on its own layer and remaining submarines prevent
   const game = new Game(seeded(8), 'submarine');
   let underwaterHits = 0;
   let underwaterSinks = 0;
+  let shipsRemaining = FLEET.length;
   for (const depth of [0, -1, -2] as const) {
     const board = game.ownBoard('computer', depth);
     for (const [index, cell] of board.entries()) {
@@ -48,7 +49,13 @@ test('a submarine takes damage on its own layer and remaining submarines prevent
       const result = game.fire('human', target);
       assert.ok(result.kind === 'hit' || result.kind === 'sunk');
       if (depth && result.kind === 'hit') underwaterHits++;
-      if (depth && result.kind === 'sunk') underwaterSinks++;
+      if (depth && result.kind === 'sunk') {
+        underwaterSinks++;
+      }
+      if (depth === 0 && result.kind === 'sunk') shipsRemaining--;
+      const inventory = game.targetInventory('human');
+      assert.equal(inventory.submarines.reduce((count, group) => count + group.remaining, 0), 5 - underwaterSinks);
+      assert.equal(inventory.ships.reduce((count, group) => count + group.remaining, 0), shipsRemaining);
       assert.equal(game.targetBoard('human', depth)[index], result.kind);
       if (depth !== -2) assert.equal(game.winner, null);
     }
@@ -67,12 +74,15 @@ test('both sides can trigger mines, lose a turn, and resume without triggering a
   const humanMine = findCell(game, 'human', -2, 'mine');
   assert.equal(game.targetBoard('human', -1)[indexOf(enemyMine)], 'unknown');
   assert.deepEqual(game.fire('human', enemyMine), { kind: 'triggered' });
+  assert.deepEqual(game.targetInventory('human').mines, { total: 5, triggered: 1 });
+  assert.deepEqual(game.targetInventory('computer').mines, { total: 5, triggered: 0 });
   assert.equal(game.turn, 'computer');
   assert.deepEqual(game.fire('computer', humanMine), { kind: 'triggered', skipped: ['human', 'computer'] });
   assert.equal(game.turn, 'human');
   assert.equal(game.targetBoard('human', -1)[indexOf(enemyMine)], 'triggered');
   assert.equal(game.ownBoard('human', -2)[indexOf(humanMine)], 'triggered');
   assert.deepEqual(game.fire('human', enemyMine), { kind: 'rejected', reason: 'known' });
+  assert.deepEqual(game.targetInventory('human').mines, { total: 5, triggered: 1 });
   assert.deepEqual(game.fire('human', findCell(game, 'computer', 0, 'unknown')), { kind: 'miss' });
   assert.deepEqual(game.fire('computer', humanMine), { kind: 'rejected', reason: 'known' });
   assert.deepEqual(game.fire('computer', findCell(game, 'human', 0, 'unknown')), { kind: 'miss' });
@@ -96,8 +106,16 @@ test('Submarine history records mine depths and skipped turns, and restart cance
     pending = action;
     return () => { canceled = true; };
   }, 'submarine');
+  const fullInventory = match.enemyInventory;
+  assert.deepEqual(fullInventory.ships, match.enemyFleet);
+  assert.deepEqual(fullInventory.submarines, [
+    { length: 3, total: 2, remaining: 2 },
+    { length: 2, total: 3, remaining: 3 },
+  ]);
+  assert.deepEqual(fullInventory.mines, { total: 5, triggered: 0 });
   match.command(formatCoordinate(mine), -1);
   assert.equal(match.mineTriggered, true);
+  assert.deepEqual(match.enemyInventory, { ...fullInventory, mines: { total: 5, triggered: 1 } });
   assert.ok(pending);
   pending();
   assert.equal(match.turn, 'computer');
@@ -113,6 +131,9 @@ test('Submarine history records mine depths and skipped turns, and restart cance
   assert.equal(match.mineTriggered, false);
   assert.equal(match.turn, 'human');
   assert.equal(match.mode, 'classic');
+  assert.deepEqual(match.enemyInventory, { ships: match.enemyFleet, submarines: [], mines: { total: 0, triggered: 0 } });
+  match.restart('submarine');
+  assert.deepEqual(match.enemyInventory, fullInventory);
 });
 
 test('placement produces complete, separated fleets with both orientations', () => {

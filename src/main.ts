@@ -1,4 +1,4 @@
-import { COLUMNS, MODES, SIZE, formatCoordinate, type Depth, type FleetGroup, type OwnCell } from './game.ts';
+import { COLUMNS, MODES, SIZE, formatCoordinate, type Depth, type EnemyInventory, type FleetGroup, type OwnCell } from './game.ts';
 import { Match, commandHelp, type ShotRecord, type TurnRecord } from './match.ts';
 import './style.css';
 
@@ -121,8 +121,18 @@ const fleetCount = document.querySelector<HTMLElement>('#fleet-count')!;
 const target = document.querySelector<HTMLElement>('#target')!;
 const fireShot = document.querySelector<HTMLButtonElement>('#fire-shot')!;
 const shotControls = document.querySelector<HTMLElement>('.shot-controls')!;
-const enemyCount = document.querySelector<HTMLElement>('#enemy-count')!;
-const enemyShips = document.querySelector<HTMLUListElement>('#enemy-ships')!;
+const enemyVessels = {
+  ship: {
+    count: document.querySelector<HTMLElement>('#enemy-count')!,
+    icons: document.querySelector<HTMLUListElement>('#enemy-ships')!,
+  },
+  submarine: {
+    count: document.querySelector<HTMLElement>('#enemy-submarine-count')!,
+    icons: document.querySelector<HTMLUListElement>('#enemy-submarines')!,
+  },
+};
+const enemyMineCount = document.querySelector<HTMLElement>('#enemy-mine-count')!;
+const enemyMines = document.querySelector<HTMLUListElement>('#enemy-mines')!;
 const status = document.querySelector<HTMLParagraphElement>('#status')!;
 const latestShotStatus = document.querySelector<HTMLParagraphElement>('#latest-shot')!;
 const history = document.querySelector<HTMLOListElement>('#history')!;
@@ -189,30 +199,52 @@ function showBoard(view: string): void {
   shotControls.hidden = mobile.matches && view !== 'waters';
 }
 
-function showEnemyFleet(fleet: readonly FleetGroup[]): void {
-  const remaining = fleet.reduce((count, group) => count + group.remaining, 0);
-  const total = fleet.reduce((count, group) => count + group.total, 0);
-  const count = `${remaining} / ${total}`;
-  if (enemyCount.textContent === count) return;
-  enemyCount.textContent = count;
-  watersCount.textContent = String(remaining);
+function showEnemyVessels(kind: keyof typeof enemyVessels, fleet: readonly FleetGroup[]): void {
+  const { count, icons } = enemyVessels[kind];
+  const remaining = fleet.reduce((sum, group) => sum + group.remaining, 0);
+  const total = fleet.reduce((sum, group) => sum + group.total, 0);
+  const label = `${remaining} / ${total}`;
+  if (count.textContent === label) return;
+  count.textContent = label;
 
-  enemyShips.replaceChildren();
+  icons.replaceChildren();
   for (const group of fleet) {
     for (let index = 0; index < group.total; index++) {
       const sunk = index >= group.remaining;
-      const ship = document.createElement('li');
-      ship.className = sunk ? 'fleet-ship sunk' : 'fleet-ship ship';
-      ship.title = `${group.length}-cell ship: ${sunk ? 'sunk' : 'afloat'}`;
-      ship.setAttribute('aria-label', ship.title);
+      const vessel = document.createElement('li');
+      vessel.className = `fleet-vessel fleet-${kind} ${sunk ? 'sunk' : kind}`;
+      vessel.title = `${group.length}-cell ${kind}: ${sunk ? 'sunk' : 'afloat'}`;
+      vessel.setAttribute('aria-label', vessel.title);
 
       const hull = document.createElement('span');
       hull.className = 'fleet-hull';
       hull.setAttribute('aria-hidden', 'true');
       for (let cell = 0; cell < group.length; cell++) hull.append(document.createElement('span'));
-      ship.append(hull);
-      enemyShips.append(ship);
+      vessel.append(hull);
+      icons.append(vessel);
     }
+  }
+}
+
+function showEnemyMines({ total, triggered }: EnemyInventory['mines']): void {
+  const armed = total - triggered;
+  const label = `${armed} / ${total}`;
+  if (enemyMineCount.textContent === label) return;
+  enemyMineCount.textContent = label;
+
+  enemyMines.replaceChildren();
+  for (let index = 0; index < total; index++) {
+    const spent = index >= armed;
+    const mine = document.createElement('li');
+    mine.className = spent ? 'fleet-mine spent' : 'fleet-mine mine';
+    mine.title = spent ? 'Mine: triggered' : 'Mine: armed';
+    mine.setAttribute('aria-label', mine.title);
+
+    const symbol = document.createElement('span');
+    symbol.setAttribute('aria-hidden', 'true');
+    symbol.textContent = spent ? '◇' : '✦';
+    mine.append(symbol);
+    enemyMines.append(mine);
   }
 }
 
@@ -273,7 +305,10 @@ function render(match: Match): void {
   showWaters(match.watersAt(depth), mobile.matches || submarine ? match.turn === 'human' : undefined);
   if (selectedTarget?.getAttribute('aria-disabled') === 'true') selectTarget();
   fleetCount.textContent = String(match.fleetRemaining);
-  showEnemyFleet(match.enemyFleet);
+  const inventory = match.enemyInventory;
+  showEnemyVessels('ship', inventory.ships);
+  showEnemyVessels('submarine', inventory.submarines);
+  showEnemyMines(inventory.mines);
   watersCount.textContent = String(match.enemyRemaining);
   const turn = match.winner
     ? (match.winner === 'human' ? 'You win!' : 'Computer wins.')
