@@ -18,6 +18,16 @@
           </div>
         </div>
       </header>
+      <details class="mode-guide">
+        <summary>Game modes · Classic &amp; Submarine</summary>
+        <div class="mode-guide-copy">
+          <h2>Classic</h2>
+          <p>Fight on the surface. Sink all enemy ships to win.</p>
+          <h2>Submarine</h2>
+          <p>Hunt ships and submarines across three depths. Choose <strong>Surface (0)</strong>, <strong>Shallow (−1)</strong>, or <strong>Deep (−2)</strong> before firing. A miss at one depth tells you nothing about the same square at another depth.</p>
+          <p>If you hit a hidden mine, your current turn ends and you skip your next turn. Sink all enemy ships and submarines to win.</p>
+        </div>
+      </details>
       <div class="match-layout">
         <section class="terminal" aria-label="Game terminal">
           <div class="turn-summary">
@@ -90,11 +100,11 @@
             <legend>Game mode</legend>
             <label class="mode-option">
               <input type="radio" name="mode" value="classic" required checked>
-              <span><strong>Classic</strong> <small>Surface only</small></span>
+              <span><strong>Classic</strong> <small>Sink the enemy fleet on the surface.</small></span>
             </label>
             <label class="mode-option">
               <input type="radio" name="mode" value="submarine" required>
-              <span><strong>Submarine</strong> <small>Three depths, submarines and mines</small></span>
+              <span><strong>Submarine</strong> <small>Hunt across three depths and watch for hidden mines.</small></span>
             </label>
           </fieldset>
           <div class="dialog-actions">

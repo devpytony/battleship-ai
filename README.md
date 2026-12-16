@@ -20,6 +20,7 @@ Use Node.js 22.18+ (22.x) or 24+. Run `npm ci` and `npm run dev`, then open the 
 - `restart` opens **New match** with the active mode selected. Only **Start match** replaces the current game. **Cancel** or Escape leaves it intact.
 
 Use **New match** in the header to switch modes or start over. The header shows the current mode, not the choice you are previewing in the dialog.
+Open **Game modes · Classic & Submarine** below the header for gameplay rules. **Commands & help** explains terminal input.
 
 On a phone, use **Enemy waters** and **Your fleet** to switch boards. Each button shows the number of ships still afloat. Tap an unexplored enemy cell to select it, then tap **Fire** to confirm. The symbol legend appears below both boards; the enemy fleet display appears only below **Enemy waters**. Open **Commands & help** for the coordinate prompt and command buttons.
 

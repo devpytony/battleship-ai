@@ -247,6 +247,17 @@ tbody td:not(.unknown) { font-weight: bold; }
   border-top: 1px solid #304355;
 }
 summary { min-height: 2.75rem; padding-block: 0.72rem; color: var(--muted); font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+.mode-guide {
+  margin-bottom: 0.55rem;
+  padding-inline: 0.6rem;
+  border: 1px solid #304355;
+  border-radius: 0.55rem;
+  background: var(--panel);
+}
+.mode-guide-copy { max-width: 65ch; padding-bottom: 0.65rem; color: var(--muted); font-size: 0.8rem; }
+.mode-guide-copy h2 { margin: 0; color: #e9edf2; font-size: 0.85rem; }
+.mode-guide-copy p { margin: 0.25rem 0 0.65rem; }
+.mode-guide-copy p:last-child { margin-bottom: 0; }
 #command-form {
   display: flex;
   align-items: stretch;
