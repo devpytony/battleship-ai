@@ -2,7 +2,7 @@
   color-scheme: dark;
   font: 16px/1.45 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   color: #e9edf2;
-  background: #10151d;
+  background: #0c121a;
   --panel: #151d26;
   --line: #405267;
   --accent: #85cefa;
@@ -10,7 +10,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: #0c121a; }
+body { margin: 0; }
 .mobile-only, .sub-only { display: none; }
 main {
   width: min(83rem, calc(100% - 2rem));
