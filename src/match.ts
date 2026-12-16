@@ -9,11 +9,23 @@ const scheduleShot: Schedule = action => {
 export type ShotRecord = Readonly<{ target: string; result: Exclude<ShotResult, { kind: 'rejected' }>['kind']; depth?: Depth }>;
 type HistoryTurn = { player: Player; shots: ShotRecord[]; skipped?: true };
 export type TurnRecord = Readonly<{ player: Player; shots: readonly ShotRecord[]; skipped?: true }>;
+type CommandAction = 'restart' | 'level up' | 'level down' | 'shot';
+
+export function commandHelp(mode: Mode): string {
+  const submarine = mode === 'submarine';
+  return [
+    `A:5 — fire at column A, row 5 ${submarine ? 'on the selected layer' : 'on the surface'}.`,
+    `level up — ${submarine ? 'move one layer toward the surface' : 'available in Submarine mode only'}.`,
+    `level down — ${submarine ? 'move one layer deeper' : 'available in Submarine mode only'}.`,
+    'help — show these commands.',
+    'restart — open New match without ending the current match.',
+  ].join('\n');
+}
 
 const errors = {
   invalid: 'Invalid coordinate. Use A:1 through J:10.',
   known: 'That cell has already been explored. Choose another.',
-  finished: 'Match over. Type restart to play again.',
+  finished: 'Match over. Open New match to play again.',
   'out-of-turn': 'Wait for the computer to finish its turn.',
 };
 
@@ -66,32 +78,39 @@ export class Match {
     this.update(this);
   }
 
-  command(input: string, depth: Depth = 0): void {
-    const command = input.trim().toLowerCase();
-    if (command === 'restart') {
-      this.restart();
-      return;
-    } else if (command === 'help') {
-      this.message = this.mode === 'submarine'
-        ? 'A:5 — fire on the selected depth; help — show commands; restart — start a new match.'
-        : 'A:5 — fire at a coordinate; help — show commands; restart — start a new match.';
-    } else {
-      const coordinate = parseCoordinate(command);
-      if (!coordinate) {
-        this.message = 'Invalid command. Enter A:1 through J:10, help, or restart.';
-      } else {
-        const target = { ...coordinate, depth };
-        const result = this.game.fire('human', target);
-        if (result.kind === 'rejected') this.message = errors[result.reason];
-        else {
-          this.message = null;
-          this.mineMessage = false;
-          this.recordShot('human', target, result);
-          if (this.game.turn === 'computer') this.queueComputerShot();
-        }
-      }
-    }
+  setNotice(message: string | null): void {
+    this.message = message;
     this.update(this);
+  }
+
+  command(input: string, depth: Depth = 0): CommandAction | undefined {
+    const command = input.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (command === 'restart') return command;
+    if (command === 'level up' || command === 'level down') {
+      if (this.mode === 'submarine') return command;
+      this.setNotice('Depth controls are available in Submarine mode.');
+      return;
+    }
+    if (command === 'help') {
+      this.setNotice(commandHelp(this.mode));
+      return;
+    }
+    const coordinate = parseCoordinate(command);
+    if (!coordinate) {
+      this.setNotice('Invalid command. Use A:1 through J:10 or type help for commands.');
+      return;
+    }
+    const target = { ...coordinate, depth };
+    const result = this.game.fire('human', target);
+    if (result.kind === 'rejected') {
+      this.setNotice(errors[result.reason]);
+      return;
+    }
+    this.mineMessage = false;
+    this.recordShot('human', target, result);
+    if (this.game.turn === 'computer') this.queueComputerShot();
+    this.setNotice(null);
+    return 'shot';
   }
 
   private queueComputerShot(): void {

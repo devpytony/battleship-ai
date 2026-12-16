@@ -14,23 +14,24 @@ Use Node.js 22.18+ (22.x) or 24+. Run `npm ci` and `npm run dev`, then open the 
 
 ## Terminal commands
 
-- `A:5` fires at column A, row 5. Coordinates are case-insensitive.
-- `help` lists commands.
-- `restart` creates a fresh match, even during the computer's turn.
+- `A:5` fires at column A, row 5 on the active layer (always the surface in Classic). Coordinates are case-insensitive.
+- `level up` moves one layer toward the surface; `level down` moves one layer deeper. These commands are only available in Submarine mode and never consume a turn.
+- `help` lists the commands for the active mode, just like the **help** button in **Commands & help**.
+- `restart` opens **New match** with the active mode selected. Only **Start match** replaces the current game. **Cancel** or Escape leaves it intact.
 
-You can also use the **help** and **restart** buttons below the prompt.
+Use **New match** in the header to switch modes or start over. The header shows the current mode, not the choice you are previewing in the dialog.
 
 On a phone, use **Enemy waters** and **Your fleet** to switch boards. Each button shows the number of ships still afloat. Tap an unexplored enemy cell to select it, then tap **Fire** to confirm. The symbol legend appears below both boards; the enemy fleet display appears only below **Enemy waters**. Open **Commands & help** for the coordinate prompt and command buttons.
 
-On wider screens, click a cell in **Enemy waters** to fire immediately, or enter coordinates and press Enter or **Fire**. With the board focused, use the arrow keys to move and Enter or Space to activate a cell. `#` is a ship, `X` a hit, `•` known water, and `@` a sunk ship. Unexplored cells are blank.
+On wider screens, click a cell in **Enemy waters** to fire immediately in Classic or select it in Submarine. In **Commands & help**, enter a coordinate and press Enter or **Run** to fire directly. With the board focused, use the arrow keys to move and Enter or Space to activate a cell. `#` is a ship, `X` a hit, `•` known water, and `@` a sunk ship. Unexplored cells are blank.
 
 Your board outlines each ship in blue while it is afloat and pink once it sinks. The enemy fleet display counts ships still afloat. Filled icons are ships still in play, including partially hit ships; outlined icons are sunk ships. The icons are grouped by length.
 
-Shot history groups each player's shots by numbered turn. The latest turn is highlighted at the bottom, and the panel follows new shots when you're at the bottom. It uses the full height of the game panel on wide screens and sits below the game on narrower screens. On a phone, the latest shot appears under the turn indicator and the full history is collapsed by default. Invalid commands and help responses appear inline above the prompt.
+Shot history groups each player's shots by numbered turn. The latest turn is highlighted at the bottom, and the panel follows new shots when you're at the bottom. It sits alongside the boards on desktop and is collapsed below the game on a phone. The latest shot appears under the turn indicator in both layouts. Command feedback appears next to the prompt.
 
 ## Submarine mode
 
-Choose **Submarine** under **Next match**, then select **New match** or enter `restart`. Classic stays active until you start a new match.
+Choose **Submarine** in the **New match** dialog, then select **Start match**. Every new match starts at the surface.
 
 | Layer | Vessels per side (lengths in cells) | Mines per side |
 | --- | --- | ---: |

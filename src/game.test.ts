@@ -246,7 +246,7 @@ test('enemy fleet counts change by length only when a ship sinks and reset on re
     full[2],
     { ...full[3], remaining: 3 },
   ]);
-  match.command('restart');
+  match.restart();
   assert.deepEqual(match.enemyFleet, full);
 });
 
@@ -340,7 +340,7 @@ test('shot history groups hits, sinks and the final miss into each player’s tu
   ]);
 });
 
-test('restart during the computer turn replaces both boards and history and cancels stale work', () => {
+test('typed restart requests confirmation; confirmed replacement cancels stale bot work', () => {
   const expectedRandom = seeded(11);
   const initial = new Game(expectedRandom);
   const fresh = new Game(expectedRandom);
@@ -358,7 +358,12 @@ test('restart during the computer turn replaces both boards and history and canc
   assert.deepEqual(match.history, [{ player: 'human', shots: [{ target: formatCoordinate(water), result: 'miss' }] }]);
   match.command(' a:5 ');
   assert.match(match.notice!, /wait for the computer/i);
-  match.command(' RESTART ');
+  assert.equal(match.command(' RESTART '), 'restart');
+  assert.equal(canceled, false);
+  assert.equal(match.turn, 'computer');
+  assert.equal(match.history[0].shots[0].result, 'miss');
+  assert.match(match.notice!, /wait for the computer/i);
+  match.restart();
   assert.ok(canceled);
   assert.ok(pending);
   pending();
@@ -372,5 +377,23 @@ test('restart during the computer turn replaces both boards and history and canc
   const target = formatCoordinate(point(fresh.ownBoard('computer').indexOf('ship')));
   match.command(target);
   assert.deepEqual(match.history, [{ player: 'human', shots: [{ target, result: 'hit' }] }]);
+  assert.equal(match.turn, 'human');
+});
+
+test('depth commands give Classic feedback or request Submarine navigation without shooting', () => {
+  const match = new Match(() => {}, seeded(7));
+  assert.equal(match.command('level down'), undefined);
+  assert.match(match.notice!, /available in Submarine mode/);
+  match.command('help');
+  assert.match(match.notice!, /A:5.*on the surface/);
+  assert.equal(match.history.length, 0);
+
+  match.restart('submarine');
+  assert.equal(match.command('  LEVEL  DOWN  '), 'level down');
+  assert.equal(match.command('level up', -1), 'level up');
+  match.command('help', -1);
+  assert.match(match.notice!, /A:5.*on the selected layer/);
+  assert.match(match.notice!, /level up.*toward the surface/);
+  assert.equal(match.history.length, 0);
   assert.equal(match.turn, 'human');
 });

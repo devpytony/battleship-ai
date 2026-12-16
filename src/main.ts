@@ -1,5 +1,5 @@
 import { COLUMNS, MODES, SIZE, formatCoordinate, type Depth, type FleetGroup, type OwnCell } from './game.ts';
-import { Match, type ShotRecord, type TurnRecord } from './match.ts';
+import { Match, commandHelp, type ShotRecord, type TurnRecord } from './match.ts';
 import './style.css';
 
 const symbols: Record<OwnCell, { glyph: string; label: string }> = {
@@ -109,14 +109,13 @@ function makeBoard(table: HTMLTableElement, activate?: (button: HTMLButtonElemen
 const mobile = matchMedia('(max-width: 48rem)');
 const showFleet = makeBoard(document.querySelector<HTMLTableElement>('#fleet')!);
 const showWaters = makeBoard(document.querySelector<HTMLTableElement>('#waters')!, button => {
-  if (!mobile.matches && match.mode === 'classic') match.command(button.title);
+  if (!mobile.matches && match.mode === 'classic') fireCoordinate(button.title);
   else if (button.getAttribute('aria-disabled') !== 'true') selectTarget(button);
 });
-const boards = document.querySelector<HTMLElement>('.boards')!;
 const main = document.querySelector<HTMLElement>('main')!;
 const boardButtons = document.querySelectorAll<HTMLButtonElement>('.board-switch button');
 const depthButtons = document.querySelectorAll<HTMLButtonElement>('.depth-switch button');
-const modeInput = document.querySelector<HTMLSelectElement>('#match-mode')!;
+const activeMode = document.querySelector<HTMLElement>('#active-mode')!;
 const watersCount = document.querySelector<HTMLElement>('#waters-count')!;
 const fleetCount = document.querySelector<HTMLElement>('#fleet-count')!;
 const target = document.querySelector<HTMLElement>('#target')!;
@@ -132,9 +131,16 @@ const notice = document.querySelector<HTMLParagraphElement>('#notice')!;
 const mineNotice = document.querySelector<HTMLParagraphElement>('#mine-notice')!;
 const form = document.querySelector<HTMLFormElement>('#command-form')!;
 const input = document.querySelector<HTMLInputElement>('#command')!;
+const commandReference = document.querySelector<HTMLParagraphElement>('#command-reference')!;
+const newMatch = document.querySelector<HTMLButtonElement>('#new-match')!;
+const dialog = document.querySelector<HTMLDialogElement>('#new-match-dialog')!;
+const draftModes = dialog.querySelectorAll<HTMLInputElement>('input[name="mode"]');
+const draftSubmarine = dialog.querySelector<HTMLInputElement>('input[value="submarine"]')!;
+const discardWarning = document.querySelector<HTMLParagraphElement>('#discard-warning')!;
 let lastRenderedShot: ShotRecord | undefined;
 let renderedTurnCount = 0;
 let selectedTarget: HTMLButtonElement | undefined;
+let dialogInvoker: HTMLElement | undefined;
 let depth: Depth = 0;
 
 function formatDepth(value: Depth): string {
@@ -146,9 +152,24 @@ function shotTarget(shot: ShotRecord): string {
 }
 
 function setDepth(value: Depth): void {
+  if (depth === value) return;
   depth = value;
   for (const button of depthButtons) button.setAttribute('aria-pressed', String(Number(button.value) === depth));
   selectTarget();
+}
+
+function changeDepth(value: Depth): void {
+  if (depth === value) return;
+  setDepth(value);
+  match.setNotice(null);
+}
+
+function stepDepth(step: -1 | 1): void {
+  const layers = MODES[match.mode];
+  const index = layers.findIndex(layer => layer.depth === depth);
+  const next = layers[index + step];
+  if (next) changeDepth(next.depth);
+  else match.setNotice(step === -1 ? 'Already at the surface.' : 'Already at the deepest layer.');
 }
 
 function selectTarget(button?: HTMLButtonElement): void {
@@ -161,7 +182,7 @@ function selectTarget(button?: HTMLButtonElement): void {
 }
 
 function showBoard(view: string): void {
-  boards.dataset.view = view;
+  main.dataset.view = view;
   for (const button of boardButtons) {
     button.setAttribute('aria-pressed', String(button.getAttribute('aria-controls') === view));
   }
@@ -246,6 +267,8 @@ function render(match: Match): void {
   const followLatest = scrollHeight - clientHeight - scrollTop <= 2;
   const submarine = match.mode === 'submarine';
   main.dataset.mode = match.mode;
+  const modeName = submarine ? 'Submarine' : 'Classic';
+  if (activeMode.textContent !== modeName) activeMode.textContent = modeName;
   showFleet(match.fleetAt(depth));
   showWaters(match.watersAt(depth), mobile.matches || submarine ? match.turn === 'human' : undefined);
   if (selectedTarget?.getAttribute('aria-disabled') === 'true') selectTarget();
@@ -263,8 +286,12 @@ function render(match: Match): void {
     : 'No shots yet';
   if (latestShotStatus.textContent !== latest) latestShotStatus.textContent = latest;
 
-  notice.textContent = match.notice ?? '';
+  const message = match.notice ?? '';
+  if (notice.textContent !== message) notice.textContent = message;
   notice.hidden = !match.notice;
+  const help = commandHelp(match.mode);
+  if (commandReference.textContent !== help) commandReference.textContent = help;
+  commandReference.hidden = match.notice === help;
   if (mineNotice.hidden === match.mineTriggered) {
     mineNotice.hidden = !match.mineTriggered;
     mineNotice.textContent = match.mineTriggered ? 'Mine triggered. One turn skipped.' : '';
@@ -274,29 +301,19 @@ function render(match: Match): void {
 
 const historyPanel = document.querySelector<HTMLElement>('.history-panel')!;
 const mobileHistory = document.querySelector<HTMLDetailsElement>('#mobile-history')!;
-const mobileCommands = document.querySelector<HTMLDetailsElement>('#mobile-commands')!;
-const commandTools = document.querySelector<HTMLElement>('.command-tools')!;
-const legend = document.querySelector<HTMLElement>('.legend')!;
-const fleetStatus = document.querySelector<HTMLElement>('.fleet-status')!;
-const controls = document.querySelector<HTMLElement>('.controls')!;
+const commandPanel = document.querySelector<HTMLDetailsElement>('#command-panel')!;
+const playArea = document.querySelector<HTMLElement>('.play-area')!;
+const terminal = document.querySelector<HTMLElement>('.terminal')!;
 
 function syncLayout(): void {
   if (mobile.matches) {
     mobileHistory.append(historyPanel);
-    mobileCommands.append(commandTools);
-    controls.after(legend, fleetStatus);
-    commandTools.prepend(notice);
-    controls.prepend(shotControls);
+    mobileHistory.after(commandPanel);
   } else {
-    mobileHistory.before(historyPanel);
-    controls.before(legend);
-    boards.append(fleetStatus);
-    controls.prepend(notice);
-    controls.append(commandTools);
-    boards.append(shotControls);
+    playArea.append(historyPanel);
+    terminal.append(commandPanel);
   }
-  showBoard(boards.dataset.view ?? 'waters');
-  selectTarget();
+  showBoard(main.dataset.view ?? 'waters');
   render(match);
   historyScroll.scrollTop = historyScroll.scrollHeight;
 }
@@ -313,41 +330,71 @@ for (const button of boardButtons) {
 for (const button of depthButtons) {
   button.addEventListener('click', () => {
     const layer = MODES[match.mode].find(layer => layer.depth === Number(button.value));
-    if (!layer) return;
-    setDepth(layer.depth);
-    render(match);
+    if (layer) changeDepth(layer.depth);
   });
 }
-fireShot.addEventListener('click', () => {
-  if (!selectedTarget) return;
-  const coordinate = selectedTarget.title;
-  if (document.activeElement === fireShot) selectedTarget.focus({ preventScroll: true });
-  selectTarget();
-  match.command(coordinate, depth);
-});
-function startMatch(): void {
-  setDepth(0);
-  showBoard('waters');
-  match.restart(modeInput.value === 'submarine' ? 'submarine' : 'classic');
-  input.value = '';
+
+function fireCoordinate(coordinate: string): void {
+  mineNotice.after(notice);
+  if (match.command(coordinate, depth) === 'shot') selectTarget();
 }
 
-document.querySelector<HTMLButtonElement>('#new-match')!.addEventListener('click', startMatch);
+fireShot.addEventListener('click', () => {
+  if (!selectedTarget) return;
+  if (document.activeElement === fireShot) selectedTarget.focus({ preventScroll: true });
+  fireCoordinate(selectedTarget.title);
+});
 
-function runTerminalCommand(command: string): void {
+function openNewMatch(invoker: HTMLElement): void {
+  dialogInvoker = invoker;
+  for (const radio of draftModes) radio.checked = radio.value === match.mode;
+  discardWarning.hidden = match.history.length === 0;
+  if (discardWarning.hidden) dialog.removeAttribute('aria-describedby');
+  else dialog.setAttribute('aria-describedby', discardWarning.id);
+  dialog.showModal();
+}
+
+newMatch.addEventListener('click', () => openNewMatch(newMatch));
+document.querySelector<HTMLButtonElement>('#cancel-match')!.addEventListener('click', () => dialog.close());
+dialog.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  dialog.close();
+});
+dialog.addEventListener('close', () => {
+  dialogInvoker?.focus({ preventScroll: true });
+  dialogInvoker = undefined;
+});
+document.querySelector<HTMLFormElement>('#new-match-form')!.addEventListener('submit', event => {
+  event.preventDefault();
+  setDepth(0);
   selectTarget();
-  if (command.trim().toLowerCase() === 'restart') startMatch();
-  else match.command(command, depth);
+  showBoard('waters');
+  mineNotice.after(notice);
+  match.restart(draftSubmarine.checked ? 'submarine' : 'classic');
   input.value = '';
+  dialog.close();
+});
+
+function runTerminalCommand(command: string, invoker: HTMLElement): void {
+  const action = match.command(command, depth);
+  if (action === 'restart') {
+    openNewMatch(invoker);
+    return;
+  }
+  form.after(notice);
+  if (action === 'shot') selectTarget();
+  if (action === 'level up') stepDepth(-1);
+  if (action === 'level down') stepDepth(1);
 }
 
 form.addEventListener('submit', event => {
   event.preventDefault();
-  runTerminalCommand(input.value);
-  input.focus({ preventScroll: true });
+  const invokingControl = document.activeElement === input ? input : event.submitter;
+  const command = input.value;
+  input.value = '';
+  runTerminalCommand(command, invokingControl instanceof HTMLElement ? invokingControl : input);
+  if (!dialog.open) input.focus({ preventScroll: true });
 });
-document.querySelector<HTMLButtonElement>('#help-command')!.addEventListener('click', () => match.command('help'));
-document.querySelector<HTMLButtonElement>('#restart-command')!.addEventListener('click', () => {
-  runTerminalCommand('restart');
-});
-if (!mobile.matches && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+const helpButton = document.querySelector<HTMLButtonElement>('#help-command')!;
+helpButton.addEventListener('click', () => runTerminalCommand('help', helpButton));
