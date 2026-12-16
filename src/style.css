@@ -280,7 +280,9 @@ button:focus-visible, .history-scroll:focus-visible { outline: 2px solid var(--a
     margin-top: 0.45rem;
     padding: 0;
   }
-  .boards[data-view="waters"] #fleet, .boards[data-view="fleet"] #waters { display: none; }
+  .boards[data-view="waters"] #fleet,
+  .boards[data-view="fleet"] #waters,
+  .boards[data-view="fleet"] ~ .fleet-status { display: none; }
   .boards table { max-width: none; line-height: 1; }
   caption {
     position: absolute;
