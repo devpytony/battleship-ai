@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLEET, Game, SIZE, formatCoordinate, parseCoordinate, placeFleet, type Coordinate, type OwnCell } from './game.ts';
+import { FLEET, Game, SIZE, formatCoordinate, parseCoordinate, placeFleet, type Coordinate, type Depth, type OwnCell, type Player } from './game.ts';
 import { Match } from './match.ts';
 import { classicStrategy } from './strategy.ts';
 
@@ -13,6 +13,107 @@ function seeded(seed: number) {
 
 const indexOf = ({ row, col }: Coordinate) => row * SIZE + col;
 const point = (index: number): Coordinate => ({ row: Math.floor(index / SIZE), col: index % SIZE });
+
+function findCell(game: Game, owner: Player, depth: Depth, marker: OwnCell) {
+  const index = game.ownBoard(owner, depth).indexOf(marker);
+  assert.notEqual(index, -1);
+  return { ...point(index), depth };
+}
+
+test('Submarine shots and bot targeting are independent across depths', () => {
+  const game = new Game(seeded(42), 'submarine');
+  const water = findCell(game, 'computer', 0, 'unknown');
+  assert.deepEqual(game.fire('human', water), { kind: 'miss' });
+  assert.equal(game.targetBoard('human', -1)[indexOf(water)], 'unknown');
+  assert.ok(game.legalTargets('human').some(target => target.depth === -1 && indexOf(target) === indexOf(water)));
+  assert.ok(!game.legalTargets('human').some(target => target.depth === 0 && indexOf(target) === indexOf(water)));
+  const visible = game.targetState('computer');
+  assert.equal(visible.length, 3 * SIZE ** 2);
+  assert.ok(visible.every(cell => cell === 'unknown'));
+  const damaged = visible.map((cell, index) => index === SIZE ** 2 + 5 ? 'hit' : cell);
+  const sameCell = { row: 0, col: 6, depth: 0 } as const;
+  const sameLayer = { ...sameCell, depth: -1 } as const;
+  assert.equal(classicStrategy(() => 0)(damaged, [sameCell, sameLayer]), sameLayer);
+});
+
+test('a submarine takes damage on its own layer and remaining submarines prevent a surface-only win', () => {
+  const game = new Game(seeded(8), 'submarine');
+  let underwaterHits = 0;
+  let underwaterSinks = 0;
+  for (const depth of [0, -1, -2] as const) {
+    const board = game.ownBoard('computer', depth);
+    for (const [index, cell] of board.entries()) {
+      if (cell !== 'ship' && cell !== 'submarine') continue;
+      const target = { ...point(index), depth };
+      const result = game.fire('human', target);
+      assert.ok(result.kind === 'hit' || result.kind === 'sunk');
+      if (depth && result.kind === 'hit') underwaterHits++;
+      if (depth && result.kind === 'sunk') underwaterSinks++;
+      assert.equal(game.targetBoard('human', depth)[index], result.kind);
+      if (depth !== -2) assert.equal(game.winner, null);
+    }
+    assert.ok(!game.ownBoard('computer', depth).includes(depth ? 'submarine' : 'ship'));
+    if (depth === 0) assert.equal(game.ownShipsRemaining('computer'), 5);
+  }
+  assert.equal(underwaterHits, 7);
+  assert.equal(underwaterSinks, 5);
+  assert.equal(game.winner, 'human');
+  assert.equal(game.turn, null);
+});
+
+test('both sides can trigger mines, lose a turn, and resume without triggering a revealed mine again', () => {
+  const game = new Game(seeded(14), 'submarine');
+  const enemyMine = findCell(game, 'computer', -1, 'mine');
+  const humanMine = findCell(game, 'human', -2, 'mine');
+  assert.equal(game.targetBoard('human', -1)[indexOf(enemyMine)], 'unknown');
+  assert.deepEqual(game.fire('human', enemyMine), { kind: 'triggered' });
+  assert.equal(game.turn, 'computer');
+  assert.deepEqual(game.fire('computer', humanMine), { kind: 'triggered', skipped: ['human', 'computer'] });
+  assert.equal(game.turn, 'human');
+  assert.equal(game.targetBoard('human', -1)[indexOf(enemyMine)], 'triggered');
+  assert.equal(game.ownBoard('human', -2)[indexOf(humanMine)], 'triggered');
+  assert.deepEqual(game.fire('human', enemyMine), { kind: 'rejected', reason: 'known' });
+  assert.deepEqual(game.fire('human', findCell(game, 'computer', 0, 'unknown')), { kind: 'miss' });
+  assert.deepEqual(game.fire('computer', humanMine), { kind: 'rejected', reason: 'known' });
+  assert.deepEqual(game.fire('computer', findCell(game, 'human', 0, 'unknown')), { kind: 'miss' });
+  assert.equal(game.turn, 'human');
+});
+
+test('Submarine history records mine depths and skipped turns, and restart cancels queued bot shots', () => {
+  const seed = 12;
+  const fixture = new Game(seeded(seed), 'submarine');
+  const mine = findCell(fixture, 'computer', -1, 'mine');
+  const replies = ([-1, -2] as const).map(depth => findCell(fixture, 'human', depth, 'unknown'));
+  let pending: (() => void) | undefined;
+  let canceled = false;
+  const match = new Match(() => {}, seeded(seed), (state, legal) => {
+    assert.equal(state.length, 300);
+    assert.ok(state.every(cell => cell === 'unknown' || cell === 'miss'));
+    const reply = replies.shift()!;
+    assert.ok(legal.some(target => target.depth === reply.depth && indexOf(target) === indexOf(reply)));
+    return reply;
+  }, action => {
+    pending = action;
+    return () => { canceled = true; };
+  }, 'submarine');
+  match.command(formatCoordinate(mine), -1);
+  assert.equal(match.mineTriggered, true);
+  assert.ok(pending);
+  pending();
+  assert.equal(match.turn, 'computer');
+  assert.deepEqual(match.history.map(turn => [turn.player, turn.skipped ?? false, turn.shots[0]?.depth]), [
+    ['human', false, -1], ['computer', false, -1], ['human', true, undefined],
+  ]);
+  assert.equal(match.history[0].shots[0].result, 'triggered');
+  const stale = pending;
+  match.restart('classic');
+  assert.ok(canceled);
+  stale();
+  assert.deepEqual(match.history, []);
+  assert.equal(match.mineTriggered, false);
+  assert.equal(match.turn, 'human');
+  assert.equal(match.mode, 'classic');
+});
 
 test('placement produces complete, separated fleets with both orientations', () => {
   const orientations = new Set<string>();

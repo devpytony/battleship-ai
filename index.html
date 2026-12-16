@@ -10,15 +10,34 @@
     <main>
       <header>
         <div class="brand"><span aria-hidden="true">&lt; <b>&gt;</b></span> devnull.express</div>
-        <h1>Battleship AI</h1>
+        <div class="game-heading">
+          <h1>Battleship AI</h1>
+          <span class="sub-only mode-label">Submarine mode</span>
+          <div class="match-settings">
+            <label for="match-mode">Next match</label>
+            <select id="match-mode">
+              <option value="classic">Classic</option>
+              <option value="submarine">Submarine</option>
+            </select>
+            <button type="button" id="new-match">New match</button>
+          </div>
+        </div>
       </header>
       <div class="match-layout">
         <section class="terminal" aria-label="Game terminal">
-          <p id="status" role="status"></p>
-          <p id="latest-shot" class="mobile-only" role="status"></p>
+          <div class="turn-summary">
+            <p id="status" role="status"></p>
+            <p id="latest-shot" class="mobile-only" role="status"></p>
+          </div>
+          <p id="mine-notice" role="status" hidden></p>
           <div class="board-switch mobile-only" role="group" aria-label="Board view">
             <button type="button" aria-controls="waters" aria-pressed="true">Enemy waters <strong id="waters-count"></strong></button>
             <button type="button" aria-controls="fleet" aria-pressed="false">Your fleet <strong id="fleet-count"></strong></button>
+          </div>
+          <div class="depth-switch sub-only" role="group" aria-label="Depth">
+            <button type="button" value="0" aria-pressed="true"><strong>0</strong> Surface</button>
+            <button type="button" value="-1" aria-pressed="false"><strong>−1</strong> Shallow</button>
+            <button type="button" value="-2" aria-pressed="false"><strong>−2</strong> Deep</button>
           </div>
           <div class="boards" data-view="waters">
             <table id="fleet"><caption>Your fleet</caption></table>
@@ -30,6 +49,8 @@
           </div>
           <ul class="legend" aria-label="Board symbols">
             <li><span class="ship">#</span> Ship</li>
+            <li class="sub-only"><span class="submarine">◆</span> Submarine</li>
+            <li class="sub-only"><span class="mine">✦</span> Mine</li>
             <li><span class="hit">X</span> Hit</li>
             <li><span class="miss">•</span> Water</li>
             <li><span class="sunk">@</span> Sunk</li>
