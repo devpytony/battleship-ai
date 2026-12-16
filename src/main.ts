@@ -401,12 +401,9 @@ helpButton.addEventListener('click', () => runTerminalCommand('help', helpButton
 
 const aiInfoButton = document.querySelector<HTMLButtonElement>('#ai-info-button')!;
 const aiInfoMessage = document.querySelector<HTMLElement>('#ai-info-message')!;
-const aiInfoCopy = document.querySelector<HTMLTemplateElement>('#ai-info-copy')!;
-
 function showAiInfo(open: boolean): void {
   aiInfoButton.setAttribute('aria-expanded', String(open));
-  if (open) aiInfoMessage.replaceChildren(aiInfoCopy.content.cloneNode(true));
-  else aiInfoMessage.replaceChildren();
+  aiInfoMessage.textContent = open ? 'AI mode is under development.' : '';
 }
 
 aiInfoButton.addEventListener('click', () => showAiInfo(!aiInfoMessage.hasChildNodes()));

@@ -2,7 +2,7 @@
 
 A browser-only terminal Battleship game. Both fleets are placed automatically. You shoot first, hits and sinks let you shoot again, and misses pass the turn. Sinking a ship reveals the water around it.
 
-Both modes use the built-in bot. The **AI off** button shows development status without changing the match.
+Both modes use the built-in bot. The **AI** control beside the title stays **OFF** and shows development status without changing the match.
 
 ## Run with Docker Compose
 

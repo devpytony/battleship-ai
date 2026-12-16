@@ -12,11 +12,12 @@
         <div class="brand"><span aria-hidden="true">&lt; <b>&gt;</b></span> devnull.express</div>
         <div class="game-heading">
           <div class="title-group">
-            <h1>Battleship AI</h1>
+            <h1>Battleship <span class="title-suffix">AI</span></h1>
             <div class="ai-info">
-              <button type="button" class="secondary-button" id="ai-info-button" aria-expanded="false" aria-controls="ai-info-message">AI off</button>
+              <button type="button" id="ai-info-button" aria-label="AI off" aria-expanded="false" aria-controls="ai-info-message">
+                <span class="ai-info-face" aria-hidden="true">AI <span class="ai-info-switch">OFF</span></span>
+              </button>
               <p id="ai-info-message" role="status" aria-live="polite"></p>
-              <template id="ai-info-copy"><strong>AI mode is under development.</strong> You’re playing against the built-in bot.</template>
             </div>
           </div>
           <div class="match-settings">
