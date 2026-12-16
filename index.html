@@ -82,8 +82,18 @@
             <li><span class="sunk">@</span> Sunk</li>
           </ul>
           <section class="fleet-status" aria-label="Enemy fleet">
-            <p class="fleet-count" role="status"><strong id="enemy-count"></strong> <span>ships left</span></p>
-            <ul id="enemy-ships" role="list" aria-label="Enemy ships by length"></ul>
+            <div class="fleet-group">
+              <p class="fleet-count" role="status"><strong id="enemy-count"></strong> <span>ships left</span></p>
+              <ul id="enemy-ships" class="fleet-icons" role="list" aria-label="Enemy ships by length"></ul>
+            </div>
+            <div class="fleet-group sub-only">
+              <p class="fleet-count" role="status"><strong id="enemy-submarine-count"></strong> <span>submarines left</span></p>
+              <ul id="enemy-submarines" class="fleet-icons" role="list" aria-label="Enemy submarines by length"></ul>
+            </div>
+            <div class="fleet-group sub-only">
+              <p class="fleet-count" role="status"><strong id="enemy-mine-count"></strong> <span>mines armed</span></p>
+              <ul id="enemy-mines" class="fleet-icons" role="list" aria-label="Enemy mines"></ul>
+            </div>
           </section>
           <details id="command-panel">
             <summary>Commands &amp; help</summary>

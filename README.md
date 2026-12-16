@@ -42,7 +42,7 @@ Choose **Submarine** in the **New match** dialog, then select **Start match**. E
 | −1 Shallow | 3, 2, 2 | 2 |
 | −2 Deep | 3, 2 | 3 |
 
-Select a depth, choose an enemy cell, and press **Fire**. The terminal coordinate prompt also fires at the selected depth. Each layer has its own shot record. `◆` is a submarine and `✦` is a mine. Each mine triggers once, ends the attacker's turn, and costs them their next turn. Both the trigger and the skipped turn appear in history. Sinking all ships and submarines wins; mines don't count toward victory.
+Select a depth, choose an enemy cell, and press **Fire**. The terminal coordinate prompt also fires at the selected depth. Each layer has its own shot record. `◆` is a submarine and `✦` is a mine. Each mine triggers once, ends the attacker's turn, and costs them their next turn. Both the trigger and the skipped turn appear in history. Sinking all ships and submarines wins; mines don't count toward victory. The enemy fleet summary shows the surface ships, submarines across all depths, and armed mines. Outlined hulls are sunk, and hollow mine symbols have triggered.
 
 ## Opponent strategy
 

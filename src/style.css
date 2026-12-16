@@ -105,7 +105,6 @@ main {
 .primary-button:disabled { background: #1b2b3b; border-color: var(--line); color: var(--muted); cursor: default; }
 
 [data-mode="submarine"] .sub-only { display: block; }
-[data-mode="submarine"] .fleet-status { display: none; }
 .submarine { color: #9ddeff; }
 .mine, .triggered { color: #d7bcff; }
 #mine-notice { margin: 0.35rem 0; color: #d7bcff; font-size: 0.8rem; }
@@ -242,9 +241,18 @@ tbody td:not(.unknown) { font-weight: bold; }
   padding-top: 0.5rem;
   border-top: 1px solid #304355;
 }
+.fleet-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  min-width: 0;
+}
+.fleet-group.sub-only { display: none; }
+[data-mode="submarine"] .fleet-group.sub-only { display: flex; }
 .fleet-count { margin: 0; line-height: 1.25; }
 .fleet-count span { color: var(--muted); font-size: 0.85rem; }
-#enemy-ships {
+.fleet-icons {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem 0.65rem;
@@ -263,8 +271,33 @@ tbody td:not(.unknown) { font-weight: bold; }
 .fleet-hull span { width: 1.05rem; }
 .fleet-hull span:last-child { width: 1.5rem; }
 .fleet-hull span + span { border-inline-start: 1px solid var(--panel); }
-.fleet-ship.sunk .fleet-hull { background: transparent; }
-.fleet-ship.sunk .fleet-hull span + span { border-inline-start-color: currentColor; }
+.fleet-vessel.sunk .fleet-hull { background: transparent; }
+.fleet-vessel.sunk .fleet-hull span + span { border-inline-start-color: currentColor; }
+
+[data-mode="submarine"] .fleet-group { gap: 0.3rem 0.55rem; }
+[data-mode="submarine"] .fleet-count { font-size: 0.8rem; }
+[data-mode="submarine"] .fleet-count span { font-size: inherit; }
+[data-mode="submarine"] .fleet-icons { gap: 0.35rem 0.4rem; align-items: center; }
+[data-mode="submarine"] .fleet-hull { height: 0.7rem; border-width: 1px; }
+[data-mode="submarine"] .fleet-hull span { width: 0.65rem; }
+[data-mode="submarine"] .fleet-hull span:last-child { width: 0.85rem; }
+.fleet-submarine { position: relative; }
+.fleet-submarine.submarine { color: #8adfd4; }
+.fleet-submarine .fleet-hull { border-radius: 0.5rem; }
+.fleet-submarine::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -0.17rem;
+  inset-inline-start: 40%;
+  width: 0.4rem;
+  height: 0.2rem;
+  border: 1px solid currentColor;
+  border-radius: 0.12rem 0.12rem 0 0;
+  background: currentColor;
+}
+.fleet-submarine.sunk::before { background: transparent; }
+.fleet-mine { min-width: 0.9rem; line-height: 1; text-align: center; }
+.fleet-mine.spent { color: var(--muted); }
 
 .legend {
   display: flex;
@@ -413,7 +446,7 @@ button:focus-visible, summary:focus-visible, .history-scroll:focus-visible { out
     justify-content: center;
     row-gap: 0.45rem;
   }
-  [data-mode="submarine"] .boards { --board-height-reserve: 27rem; }
+  [data-mode="submarine"] .boards { --board-height-reserve: 29rem; }
   .boards table { line-height: 1; }
   .legend { margin-top: 0.4rem; }
   .fleet-status { margin-top: 0.4rem; padding-top: 0.35rem; }
@@ -467,7 +500,7 @@ button:focus-visible, summary:focus-visible, .history-scroll:focus-visible { out
   #waters .miss { color: var(--muted); }
   .shot-controls:not([hidden]) { display: grid; margin-top: 0.65rem; }
   .legend { column-gap: 0.55rem; }
-  .fleet-status { flex-direction: column; align-items: flex-start; }
+  .fleet-status, .fleet-group { flex-direction: column; align-items: flex-start; }
 
   #mobile-history, #command-panel {
     display: block;

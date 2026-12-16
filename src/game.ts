@@ -18,6 +18,11 @@ export type VisibleCell = 'unknown' | 'miss' | 'hit' | 'sunk' | 'triggered';
 export type OwnCell = VisibleCell | 'ship' | 'submarine' | 'mine';
 export type Random = () => number;
 export type FleetGroup = Readonly<{ length: number; total: number; remaining: number }>;
+export type EnemyInventory = Readonly<{
+  ships: readonly FleetGroup[];
+  submarines: readonly FleetGroup[];
+  mines: Readonly<{ total: number; triggered: number }>;
+}>;
 
 export type ShotResult =
   | { kind: Exclude<VisibleCell, 'unknown'>; skipped?: readonly Player[] }
@@ -201,6 +206,35 @@ export class Game {
 
   targetFleet(player: Player): readonly FleetGroup[] {
     return this.layer(opponent(player), 0).fleetStatus();
+  }
+
+  targetInventory(player: Player): EnemyInventory {
+    const enemy = opponent(player);
+    const submarines = new Map<number, FleetGroup>();
+    let totalMines = 0;
+    let triggeredMines = 0;
+    for (const { depth, mines } of MODES[this.mode]) {
+      const board = this.layer(enemy, depth);
+      if (depth !== 0) {
+        for (const group of board.fleetStatus()) {
+          const previous = submarines.get(group.length);
+          submarines.set(group.length, {
+            length: group.length,
+            total: group.total + (previous?.total ?? 0),
+            remaining: group.remaining + (previous?.remaining ?? 0),
+          });
+        }
+      }
+      totalMines += mines;
+      for (const shot of board.shots.values()) {
+        if (shot === 'triggered') triggeredMines++;
+      }
+    }
+    return {
+      ships: this.targetFleet(player),
+      submarines: [...submarines.values()].sort((a, b) => b.length - a.length),
+      mines: { total: totalMines, triggered: triggeredMines },
+    };
   }
 
   legalTargets(player: Player): readonly Target[] {

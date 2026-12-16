@@ -64,6 +64,7 @@ export class Match {
   get fleetRemaining() { return this.game.ownShipsRemaining('human'); }
   get waters() { return this.game.targetBoard('human'); }
   get enemyFleet() { return this.game.targetFleet('human'); }
+  get enemyInventory() { return this.game.targetInventory('human'); }
   get enemyRemaining() { return this.game.ownShipsRemaining('computer'); }
   fleetAt(depth: Depth) { return this.game.ownBoard('human', depth); }
   watersAt(depth: Depth) { return this.game.targetBoard('human', depth); }
