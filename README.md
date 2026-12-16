@@ -4,7 +4,9 @@ A browser-only terminal Battleship game. Both fleets are placed automatically. Y
 
 ## Run with Docker Compose
 
-From this directory, run `docker compose up --build -d` and open [http://localhost:8080](http://localhost:8080). The container builds and serves the production site; rebuild after editing the source. Stop it with `docker compose down`.
+From this directory, run `docker compose up --build -d` and open [http://localhost:8081](http://localhost:8081). Compose listens on all IPv4 interfaces; from another server, use `http://<server-ip>:8081` and allow that port through the firewall if needed. If port 8081 is busy, choose another with `BATTLESHIP_PORT=8082 docker compose up --build -d`.
+
+The container builds and serves the production site; rebuild after editing the source. Stop it with `docker compose down`.
 
 ## Run locally
 
