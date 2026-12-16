@@ -6,6 +6,7 @@ RUN npm ci
 
 COPY index.html tsconfig.json ./
 COPY src ./src
+COPY public ./public
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
