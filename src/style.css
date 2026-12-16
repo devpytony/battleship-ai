@@ -1,0 +1,245 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.45 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  color: #e9edf2;
+  background: #10151d;
+  --panel: #151d26;
+  --line: #405267;
+  --accent: #85cefa;
+  --muted: #a4b5c8;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(91rem, calc(100% - 2rem)); margin: 0.6rem auto 1.5rem; }
+.brand { font-size: 1.125rem; }
+.brand span { color: #58a8ef; font-weight: bold; }
+.brand b { color: #ffc284; }
+h1 { margin: 0.1rem 0 0.55rem; font-size: clamp(1.6rem, 5vw, 2rem); }
+
+.terminal {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.match-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.38fr);
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.history-panel {
+  display: flex;
+  flex-direction: column;
+  contain: size; /* Let the game, not the history rows, set the shared grid height. */
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--panel);
+}
+
+.history-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 0.6rem;
+  margin: 0 0 0.55rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--line);
+}
+.history-header h2 { margin: 0; font-size: 1.3rem; }
+.history-header p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+.history-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+#history, .history-shots { margin: 0; padding: 0; list-style: none; }
+.history-turn { padding: 0.4rem 0.5rem; }
+.history-turn + .history-turn { border-top: 1px solid var(--line); }
+.history-turn:last-child {
+  border-radius: 0.25rem;
+  background: #1b2633;
+  box-shadow: inset 2px 0 var(--accent);
+}
+.history-turn p { margin: 0 0 0.1rem; color: var(--muted); font-weight: bold; font-size: 0.9rem; }
+.history-turn .human { color: var(--accent); }
+.history-turn .computer { color: #e9edf2; }
+.history-shots { padding-inline-start: 1.15rem; }
+.history-shots li { display: grid; grid-template-columns: 5.25rem 1fr; font-weight: bold; }
+.history-shots .miss { color: var(--muted); }
+
+#status {
+  margin: 0;
+  padding: 0.4rem 1.15rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.125rem;
+}
+
+#status::before {
+  content: "";
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-right: 0.75em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) max-content;
+  justify-items: center;
+  gap: 1rem clamp(0.5rem, 1.3vw, 1.25rem);
+  padding: 0.45rem clamp(0.5rem, 2vw, 1.75rem) 0.7rem;
+}
+
+table { width: 100%; max-width: 24.5rem; table-layout: fixed; border-collapse: collapse; }
+.boards table { max-width: 26.5rem; }
+caption { text-align: left; font-size: 1.3rem; font-weight: bold; margin-bottom: 0.35rem; }
+th, td { padding: 0; text-align: center; }
+th { font-weight: normal; }
+thead th { height: 1.8rem; }
+tbody td { height: clamp(1.35rem, 5.7vw, 2rem); border: 1px solid var(--line); }
+tbody td:not(.unknown) { font-weight: bold; }
+.ship { color: #9ddeff; }
+.hit { color: #ffc284; }
+.miss { color: #e9edf2; }
+.sunk { color: #ffa4a4; }
+
+#fleet td[data-outline] { position: relative; }
+#fleet td[data-outline]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: solid var(--accent);
+  border-width: var(--hull-top, 0) var(--hull-right, 0) var(--hull-bottom, 0) var(--hull-left, 0);
+  pointer-events: none;
+}
+#fleet td.sunk::after { border-color: currentColor; }
+#fleet td[data-outline~="top"] { --hull-top: 2px; }
+#fleet td[data-outline~="right"] { --hull-right: 2px; }
+#fleet td[data-outline~="bottom"] { --hull-bottom: 2px; }
+#fleet td[data-outline~="left"] { --hull-left: 2px; }
+
+.fleet-status {
+  display: flex;
+  flex-direction: column;
+  justify-self: stretch;
+  margin-top: 1.25rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--line);
+}
+.fleet-count { margin: 0 0 0.35rem; line-height: 1.25; }
+.fleet-count span { display: block; color: var(--muted); font-size: 0.85rem; }
+#enemy-ships {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-around;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fleet-hull {
+  display: flex;
+  height: 0.95rem;
+  overflow: hidden;
+  border: 2px solid currentColor;
+  border-radius: 0.5rem 1rem 1rem 0.5rem / 50%;
+  background: currentColor;
+}
+.fleet-hull span { width: 1.05rem; }
+.fleet-hull span:last-child { width: 1.5rem; }
+.fleet-hull span + span { border-inline-start: 1px solid var(--panel); }
+.fleet-ship.sunk .fleet-hull { background: transparent; }
+.fleet-ship.sunk .fleet-hull span + span { border-inline-start-color: currentColor; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 1rem;
+  margin: 0 0 0.6rem;
+  padding: 0 0.65rem;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.controls { padding: 0 0.65rem 0.75rem; }
+#notice { margin: 0 0 0.5rem; color: #ffc284; }
+
+form {
+  display: flex;
+  align-items: stretch;
+  min-height: 2.75rem;
+  margin-top: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.2rem;
+}
+form:focus-within { outline: 1px solid var(--accent); border-color: var(--accent); }
+form label { align-self: center; padding-inline: 0.75rem; font-weight: bold; }
+input, button { font: inherit; color: inherit; }
+input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; }
+input::placeholder { color: var(--muted); }
+form button { padding: 0 1.2rem; border: 0; border-left: 1px solid var(--line); background: #27394b; cursor: pointer; }
+form button:hover { background: #354d63; }
+#waters td { position: relative; }
+#waters td button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+#waters button:is(:hover, :focus-visible) { background: #27394b; }
+button:focus-visible, .history-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.commands { margin: 0.55rem 0.5rem 0; color: var(--muted); }
+.commands button {
+  min-height: 1.5rem;
+  padding: 0 0.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.commands button:hover { color: inherit; }
+
+@media (max-width: 44rem) {
+  .boards { grid-template-columns: minmax(0, 1fr); }
+  table { line-height: 1.15; }
+  tbody td { height: clamp(1.2rem, 4.9vw, 1.65rem); }
+  .fleet-status {
+    width: 100%;
+    max-width: 26.5rem;
+    justify-self: center;
+    margin: 0;
+    padding: 0.5rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .fleet-count span { display: inline; }
+  #enemy-ships { flex-flow: row wrap; justify-content: flex-start; gap: 0.5rem 0.75rem; }
+}
+
+@media (max-width: 75rem) {
+  .match-layout { grid-template-columns: minmax(0, 1fr); }
+  .history-panel { contain: none; max-height: 18rem; }
+}
+
+@media (max-width: 26rem) {
+  main { width: calc(100% - 1rem); }
+  .boards { padding-inline: 0.35rem; }
+  .legend { column-gap: 0.65rem; }
+}

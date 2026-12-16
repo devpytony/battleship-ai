@@ -1,0 +1,29 @@
+# Battleship AI
+
+A browser-only terminal Battleship game. Both fleets are placed automatically. You shoot first, hits and sinks let you shoot again, and misses pass the turn. Sinking a ship reveals the water around it.
+
+## Run with Docker Compose
+
+From this directory, run `docker compose up --build -d` and open [http://localhost:8080](http://localhost:8080). The container builds and serves the production site; rebuild after editing the source. Stop it with `docker compose down`.
+
+## Run locally
+
+Use Node.js 22.18+ (22.x) or 24+. Run `npm ci` and `npm run dev`, then open the URL Vite prints. `npm run check` type-checks and runs the tests; `npm run build` produces the static site.
+
+## Terminal commands
+
+- `A:5` fires at column A, row 5. Coordinates are case-insensitive.
+- `help` lists commands.
+- `restart` creates a fresh match, even during the computer's turn.
+
+You can also use the **help** and **restart** buttons below the prompt.
+
+Click or tap a cell in **Enemy waters** to fire there, or enter coordinates and press Enter or **Fire**. With the board focused, use the arrow keys to select a cell and Enter or Space to fire. `#` is a ship, `X` a hit, `•` known water, and `@` a sunk ship. Unexplored cells are blank.
+
+Your board outlines each ship in blue while it is afloat and pink once it sinks. The enemy fleet display counts ships still afloat. Filled icons are ships still in play, including partially hit ships; outlined icons are sunk ships. The icons are grouped by length.
+
+Shot history groups each player's shots by numbered turn. The latest turn is highlighted at the bottom, and the panel follows new shots when you're at the bottom. It uses the full height of the game panel on wide screens and sits below the game on narrower screens. Invalid commands and help responses appear inline above the prompt.
+
+## Opponent strategy
+
+Implement `Strategy` from [`src/strategy.ts`](./src/strategy.ts): `(enemyBoard, legalTargets) => Coordinate`. The visible board is a read-only, row-major array of 100 cells (`unknown`, `miss`, `hit`, or `sunk`). Coordinates are `{ row, col }` with zero-based indices. Return one of the legal targets; the strategy receives neither the hidden fleet nor the full game state. `classicStrategy(random)` and `new Game(random)` accept an optional RNG returning a number in `[0, 1)` for seeded runs.

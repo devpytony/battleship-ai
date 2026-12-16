@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10151d">
+    <title>Battleship AI</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand"><span aria-hidden="true">&lt; <b>&gt;</b></span> devnull.express</div>
+        <h1>Battleship AI</h1>
+      </header>
+      <div class="match-layout">
+        <section class="terminal" aria-label="Game terminal">
+          <p id="status" role="status"></p>
+          <div class="boards">
+            <table id="fleet"><caption>Your fleet</caption></table>
+            <table id="waters"><caption>Enemy waters</caption></table>
+            <section class="fleet-status" aria-label="Enemy fleet">
+              <p class="fleet-count" role="status"><strong id="enemy-count"></strong> <span>ships left</span></p>
+              <ul id="enemy-ships" role="list" aria-label="Enemy ships by length"></ul>
+            </section>
+          </div>
+          <ul class="legend" aria-label="Board symbols">
+            <li><span class="ship">#</span> Ship</li>
+            <li><span class="hit">X</span> Hit</li>
+            <li><span class="miss">•</span> Water</li>
+            <li><span class="sunk">@</span> Sunk</li>
+          </ul>
+          <div class="controls">
+            <p id="notice" role="status" aria-live="polite" hidden></p>
+            <form id="command-form">
+              <label for="command" aria-hidden="true">&gt;</label>
+              <input id="command" type="text" aria-label="Terminal command" placeholder="A:5"
+                autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+              <button type="submit">Fire</button>
+            </form>
+            <p class="commands">
+              <button id="help-command" type="button">help</button>
+              <span aria-hidden="true">·</span>
+              <button id="restart-command" type="button">restart</button>
+            </p>
+          </div>
+        </section>
+        <aside class="history-panel" aria-labelledby="history-heading">
+          <div class="history-header">
+            <h2 id="history-heading">Shot history</h2>
+            <p>Latest at bottom</p>
+          </div>
+          <div class="history-scroll" role="region" aria-label="Shot results" tabindex="0">
+            <ol id="history" role="list"></ol>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
