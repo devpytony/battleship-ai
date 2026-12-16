@@ -2,6 +2,8 @@
 
 A browser-only terminal Battleship game. Both fleets are placed automatically. You shoot first, hits and sinks let you shoot again, and misses pass the turn. Sinking a ship reveals the water around it.
 
+Both modes use the built-in bot. The **AI off** button shows development status without changing the match.
+
 ## Run with Docker Compose
 
 From this directory, run `docker compose up --build -d` and open [http://localhost:8081](http://localhost:8081). Compose listens on all IPv4 interfaces; from another server, use `http://<server-ip>:8081` and allow that port through the firewall if needed. If port 8081 is busy, choose another with `BATTLESHIP_PORT=8082 docker compose up --build -d`.

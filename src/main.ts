@@ -398,3 +398,26 @@ form.addEventListener('submit', event => {
 });
 const helpButton = document.querySelector<HTMLButtonElement>('#help-command')!;
 helpButton.addEventListener('click', () => runTerminalCommand('help', helpButton));
+
+const aiInfoButton = document.querySelector<HTMLButtonElement>('#ai-info-button')!;
+const aiInfoMessage = document.querySelector<HTMLElement>('#ai-info-message')!;
+const aiInfoCopy = document.querySelector<HTMLTemplateElement>('#ai-info-copy')!;
+
+function showAiInfo(open: boolean): void {
+  aiInfoButton.setAttribute('aria-expanded', String(open));
+  if (open) aiInfoMessage.replaceChildren(aiInfoCopy.content.cloneNode(true));
+  else aiInfoMessage.replaceChildren();
+}
+
+aiInfoButton.addEventListener('click', () => showAiInfo(!aiInfoMessage.hasChildNodes()));
+document.addEventListener('click', event => {
+  if (!aiInfoMessage.hasChildNodes()) return;
+  const path = event.composedPath();
+  if (!path.includes(aiInfoButton) && !path.includes(aiInfoMessage)) showAiInfo(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || !aiInfoMessage.hasChildNodes()) return;
+  event.preventDefault();
+  showAiInfo(false);
+  aiInfoButton.focus({ preventScroll: true });
+});

@@ -25,6 +25,39 @@ main {
 .brand b { color: #ffc284; }
 h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2rem); }
 .game-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.35rem 0.75rem; margin: 0.2rem 0 0.9rem; }
+.title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; }
+.ai-info { position: relative; }
+#ai-info-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.55rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+#ai-info-button::before {
+  content: "";
+  width: 0.65em;
+  height: 0.65em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+#ai-info-message { position: absolute; margin: 0; }
+#ai-info-message:not(:empty) {
+  inset: calc(100% + 0.35rem) auto auto 0;
+  z-index: 1;
+  width: 16rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+#ai-info-message strong { display: block; color: #e9edf2; }
 .match-settings { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8rem; }
 #active-mode {
   min-width: 6rem;
@@ -338,7 +371,10 @@ button:focus-visible, summary:focus-visible, .history-scroll:focus-visible { out
 @media (max-width: 48rem) {
   main { width: min(26rem, calc(100% - 1rem)); padding: 0.65rem; }
   .game-heading { margin-bottom: 0.55rem; }
-  .game-heading h1 { width: 100%; }
+  .title-group { width: 100%; }
+  .title-group h1 { font-size: clamp(1.35rem, 6vw, 1.6rem); }
+  .ai-info { display: contents; }
+  #ai-info-message:not(:empty) { position: static; width: 100%; }
   .match-settings { width: 100%; justify-content: space-between; }
   [data-mode="submarine"] .depth-switch { margin: 0.4rem 0 0.45rem; }
   .depth-switch button { padding-inline: 0.2rem; }
