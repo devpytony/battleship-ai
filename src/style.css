@@ -190,6 +190,7 @@ td.triggered, #fleet td.mine { background: #2b2540; }
 }
 
 .boards {
+  --board-size-limit: 26.5rem;
   --row-label: 1.15rem;
   --board-gap: clamp(0.55rem, 2vw, 1.25rem);
   display: grid;
@@ -200,14 +201,14 @@ td.triggered, #fleet td.mine { background: #2b2540; }
   container-type: inline-size;
 }
 
-table { width: 100%; max-width: 26.5rem; table-layout: fixed; border-collapse: collapse; }
+table { width: 100%; max-width: var(--board-size-limit); table-layout: fixed; border-collapse: collapse; }
 caption { text-align: left; font-size: 0.95rem; font-weight: bold; margin-bottom: 0.15rem; }
 th, td { padding: 0; text-align: center; }
 th { font-weight: normal; color: var(--muted); font-size: 0.75rem; }
 thead th { height: 1.1rem; }
 thead td:first-child { width: var(--row-label); }
 tbody td {
-  height: calc((min(26.5rem, (100cqw - var(--board-gap)) / 2) - var(--row-label)) / 10);
+  height: calc((min(var(--board-size-limit), (100cqw - var(--board-gap)) / 2) - var(--row-label)) / 10);
   border: 1px solid #304355;
   background: #152635;
 }
@@ -282,7 +283,7 @@ tbody td:not(.unknown) { font-weight: bold; }
   grid-column: 2;
   grid-template-columns: minmax(0, 1fr) minmax(6rem, 0.9fr);
   width: 100%;
-  max-width: 26.5rem;
+  max-width: var(--board-size-limit);
   align-items: center;
   gap: 0.5rem;
   font-size: 0.85rem;
@@ -388,6 +389,37 @@ button:focus-visible, summary:focus-visible, .history-scroll:focus-visible { out
 .mode-option strong, .mode-option small { display: block; }
 .mode-option small { color: var(--muted); font-size: 0.75rem; }
 .dialog-actions { display: grid; grid-template-columns: minmax(0, 0.65fr) minmax(0, 1fr); gap: 0.6rem; margin-top: 1rem; font-size: 0.85rem; }
+
+@media (width > 48rem) and (max-height: 60rem) {
+  main { margin-block: 0.5rem; padding-block: 0.75rem; }
+  .game-heading { margin-bottom: 0.55rem; }
+  .mode-guide { margin-bottom: 0.4rem; }
+  .terminal { padding-block: 0.75rem; }
+  .turn-summary {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.75rem;
+    margin-bottom: 0.45rem;
+    padding-bottom: 0.35rem;
+  }
+  #latest-shot { margin: 0; }
+  [data-mode="submarine"] .depth-switch { margin-bottom: 0.45rem; }
+  .boards {
+    /* Leave room for the header, turn controls, and collapsed help on short windows. */
+    --board-height-reserve: 23rem;
+    --board-size-limit: clamp(15.5rem, calc(100dvh - var(--board-height-reserve)), 26.5rem);
+    grid-template-columns: repeat(2, minmax(0, var(--board-size-limit)));
+    justify-content: center;
+    row-gap: 0.45rem;
+  }
+  [data-mode="submarine"] .boards { --board-height-reserve: 27rem; }
+  .boards table { line-height: 1; }
+  .legend { margin-top: 0.4rem; }
+  .fleet-status { margin-top: 0.4rem; padding-top: 0.35rem; }
+  #command-panel { margin-top: 0.45rem; }
+  summary { min-height: 2.25rem; padding-block: 0.45rem; }
+}
 
 @media (max-width: 48rem) {
   main { width: min(26rem, calc(100% - 1rem)); padding: 0.65rem; }
