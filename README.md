@@ -20,11 +20,13 @@ Use Node.js 22.18+ (22.x) or 24+. Run `npm ci` and `npm run dev`, then open the 
 
 You can also use the **help** and **restart** buttons below the prompt.
 
-Click or tap a cell in **Enemy waters** to fire there, or enter coordinates and press Enter or **Fire**. With the board focused, use the arrow keys to select a cell and Enter or Space to fire. `#` is a ship, `X` a hit, `•` known water, and `@` a sunk ship. Unexplored cells are blank.
+On a phone, use **Enemy waters** and **Your fleet** to switch boards. Each button shows the number of ships still afloat. Tap an unexplored enemy cell to select it, then tap **Fire** to confirm. The symbol legend and enemy fleet display stay visible beneath the board. Open **Commands & help** for the coordinate prompt and command buttons.
+
+On wider screens, click a cell in **Enemy waters** to fire immediately, or enter coordinates and press Enter or **Fire**. With the board focused, use the arrow keys to move and Enter or Space to activate a cell. `#` is a ship, `X` a hit, `•` known water, and `@` a sunk ship. Unexplored cells are blank.
 
 Your board outlines each ship in blue while it is afloat and pink once it sinks. The enemy fleet display counts ships still afloat. Filled icons are ships still in play, including partially hit ships; outlined icons are sunk ships. The icons are grouped by length.
 
-Shot history groups each player's shots by numbered turn. The latest turn is highlighted at the bottom, and the panel follows new shots when you're at the bottom. It uses the full height of the game panel on wide screens and sits below the game on narrower screens. Invalid commands and help responses appear inline above the prompt.
+Shot history groups each player's shots by numbered turn. The latest turn is highlighted at the bottom, and the panel follows new shots when you're at the bottom. It uses the full height of the game panel on wide screens and sits below the game on narrower screens. On a phone, the latest shot appears under the turn indicator and the full history is collapsed by default. Invalid commands and help responses appear inline above the prompt.
 
 ## Opponent strategy
 

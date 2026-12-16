@@ -11,6 +11,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
+.mobile-only { display: none; }
 main { width: min(91rem, calc(100% - 2rem)); margin: 0.6rem auto 1.5rem; }
 .brand { font-size: 1.125rem; }
 .brand span { color: #58a8ef; font-weight: bold; }
@@ -216,14 +217,111 @@ button:focus-visible, .history-scroll:focus-visible { outline: 2px solid var(--a
 }
 .commands button:hover { color: inherit; }
 
-@media (max-width: 44rem) {
-  .boards { grid-template-columns: minmax(0, 1fr); }
-  table { line-height: 1.15; }
-  tbody td { height: clamp(1.2rem, 4.9vw, 1.65rem); }
+@media (max-width: 75rem) {
+  .match-layout { grid-template-columns: minmax(0, 1fr); }
+  .history-panel { contain: none; max-height: 18rem; }
+}
+
+@media (max-width: 48rem) {
+  body {
+    display: flow-root;
+    min-height: 100vh;
+    background: radial-gradient(circle, #32404d 0.75px, transparent 1px) 0 0 / 1rem 1rem, #171717;
+  }
+  main {
+    width: min(26rem, calc(100% - 1rem));
+    margin: 1rem auto;
+    padding: 0.75rem;
+    border: 1px solid #304355;
+    border-radius: 1.2rem;
+    background: #10151d;
+  }
+  header { padding-inline: 0.2rem; }
+  .brand { color: var(--muted); font-size: 0.7rem; }
+  h1 { margin: 0 0 0.65rem; font-size: 1.75rem; line-height: 1.2; }
+  .match-layout { gap: 0.45rem; }
+  .terminal { min-width: 0; padding: 0.65rem; border-radius: 0.8rem; }
+  #status { padding: 0; border: 0; font-size: 0.95rem; font-weight: bold; }
+  #status::before { width: 0.55em; height: 0.55em; margin-right: 0.55em; }
+  #latest-shot {
+    display: block;
+    margin: 0.15rem 0 0.6rem;
+    color: var(--muted);
+    font: 0.8rem/1.35 system-ui, sans-serif;
+  }
+  .board-switch, .shot-controls:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .board-switch button, .shot-controls button {
+    min-height: 2.8rem;
+    padding: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 0.45rem;
+    background: var(--panel);
+    color: var(--muted);
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .board-switch button { font-size: 0.85rem; }
+  .board-switch button[aria-pressed="true"], .shot-controls button {
+    background: #1b2633;
+    color: inherit;
+  }
+  .board-switch button[aria-pressed="true"] { border-color: var(--accent); }
+  .board-switch strong { color: var(--accent); font-size: 0.85em; }
+
+  .boards {
+    --row-label: 1.15rem;
+    display: block;
+    container-type: inline-size;
+    margin-top: 0.45rem;
+    padding: 0;
+  }
+  .boards[data-view="waters"] #fleet, .boards[data-view="fleet"] #waters { display: none; }
+  .boards table { max-width: none; line-height: 1; }
+  caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  thead th { height: 1rem; }
+  thead td:first-child { width: var(--row-label); }
+  th { color: var(--muted); font-size: 0.7rem; }
+  tbody td { height: calc((100cqw - var(--row-label)) / 10); }
+  #waters td button { touch-action: manipulation; }
+  #waters button:hover:not(:focus-visible):not([data-selected]) { background: transparent; }
+  #waters button[aria-disabled="true"] { cursor: default; }
+  #waters .miss { color: var(--muted); }
+  #waters .hit { background: #362d2b; box-shadow: inset 0 0 0 1px currentColor; }
+  #waters button[data-selected] { background: #27394b; box-shadow: inset 0 0 0 2px var(--accent); }
+
+  .controls { padding: 0; }
+  .shot-controls:not([hidden]) { margin-top: 0.65rem; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+  .shot-controls span { color: var(--muted); font-size: 0.7rem; }
+  .shot-controls button:disabled { color: var(--muted); cursor: default; }
+
+  details.mobile-only {
+    display: block;
+    min-width: 0;
+    padding-inline: 0.65rem;
+    border: 1px solid #304355;
+    border-radius: 0.6rem;
+    background: var(--panel);
+  }
+  summary { min-height: 2.8rem; padding-block: 0.75rem; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+  .history-panel { max-height: 15rem; padding: 0 0 0.65rem; border: 0; }
+  .history-header h2 { display: none; }
+  #mobile-commands > p { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.8rem; }
+  #mobile-commands form { margin-top: 0; }
+  #mobile-commands .commands button { min-height: 2.75rem; }
+  .legend { margin-top: 0.65rem; padding: 0; column-gap: 0.65rem; }
   .fleet-status {
-    width: 100%;
-    max-width: 26.5rem;
-    justify-self: center;
     margin: 0;
     padding: 0.5rem 0 0;
     border: 0;
@@ -231,15 +329,4 @@ button:focus-visible, .history-scroll:focus-visible { outline: 2px solid var(--a
   }
   .fleet-count span { display: inline; }
   #enemy-ships { flex-flow: row wrap; justify-content: flex-start; gap: 0.5rem 0.75rem; }
-}
-
-@media (max-width: 75rem) {
-  .match-layout { grid-template-columns: minmax(0, 1fr); }
-  .history-panel { contain: none; max-height: 18rem; }
-}
-
-@media (max-width: 26rem) {
-  main { width: calc(100% - 1rem); }
-  .boards { padding-inline: 0.35rem; }
-  .legend { column-gap: 0.65rem; }
 }

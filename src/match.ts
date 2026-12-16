@@ -45,6 +45,7 @@ export class Match {
   get turn(): Player | null { return this.game.turn; }
   get winner(): Player | null { return this.game.winner; }
   get fleet() { return this.game.ownBoard('human'); }
+  get fleetRemaining() { return this.game.ownShipsRemaining('human'); }
   get waters() { return this.game.targetBoard('human'); }
   get enemyFleet() { return this.game.targetFleet('human'); }
 

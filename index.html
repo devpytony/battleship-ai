@@ -15,7 +15,12 @@
       <div class="match-layout">
         <section class="terminal" aria-label="Game terminal">
           <p id="status" role="status"></p>
-          <div class="boards">
+          <p id="latest-shot" class="mobile-only" role="status"></p>
+          <div class="board-switch mobile-only" role="group" aria-label="Board view">
+            <button type="button" aria-controls="waters" aria-pressed="true">Enemy waters <strong id="waters-count"></strong></button>
+            <button type="button" aria-controls="fleet" aria-pressed="false">Your fleet <strong id="fleet-count"></strong></button>
+          </div>
+          <div class="boards" data-view="waters">
             <table id="fleet"><caption>Your fleet</caption></table>
             <table id="waters"><caption>Enemy waters</caption></table>
             <section class="fleet-status" aria-label="Enemy fleet">
@@ -31,17 +36,23 @@
           </ul>
           <div class="controls">
             <p id="notice" role="status" aria-live="polite" hidden></p>
-            <form id="command-form">
-              <label for="command" aria-hidden="true">&gt;</label>
-              <input id="command" type="text" aria-label="Terminal command" placeholder="A:5"
-                autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
-              <button type="submit">Fire</button>
-            </form>
-            <p class="commands">
-              <button id="help-command" type="button">help</button>
-              <span aria-hidden="true">·</span>
-              <button id="restart-command" type="button">restart</button>
-            </p>
+            <div class="shot-controls mobile-only">
+              <span id="target" role="status">Choose a cell</span>
+              <button id="fire-shot" type="button" disabled>Fire</button>
+            </div>
+            <div class="command-tools">
+              <form id="command-form">
+                <label for="command" aria-hidden="true">&gt;</label>
+                <input id="command" type="text" aria-label="Terminal command" placeholder="A:5"
+                  autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+                <button type="submit">Fire</button>
+              </form>
+              <p class="commands">
+                <button id="help-command" type="button">help</button>
+                <span aria-hidden="true">·</span>
+                <button id="restart-command" type="button">restart</button>
+              </p>
+            </div>
           </div>
         </section>
         <aside class="history-panel" aria-labelledby="history-heading">
@@ -53,6 +64,13 @@
             <ol id="history" role="list"></ol>
           </div>
         </aside>
+        <details id="mobile-history" class="mobile-only">
+          <summary>Shot history</summary>
+        </details>
+        <details id="mobile-commands" class="mobile-only">
+          <summary>Commands &amp; help</summary>
+          <p>Enter a coordinate such as A:5 to fire, or use help or restart.</p>
+        </details>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>

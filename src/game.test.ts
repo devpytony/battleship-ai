@@ -214,11 +214,13 @@ test('shot history groups hits, sinks and the final miss into each player’s tu
   for (const target of [humanHit, humanSink, humanMiss]) match.command(formatCoordinate(target));
   assert.equal(match.notice, null);
   assert.equal(match.history.length, 1);
+  assert.equal(match.fleetRemaining, humanFleet.length, 'sinking an enemy ship does not change your fleet count');
   for (let i = 0; i < 3; i++) {
     const reply = pending;
     assert.ok(reply);
     pending = undefined;
     reply();
+    assert.equal(match.fleetRemaining, humanFleet.length - (i === 0 ? 0 : 1));
   }
   const nextHit = computerFleet[0][0];
   match.command(formatCoordinate(nextHit));

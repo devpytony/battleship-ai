@@ -156,6 +156,10 @@ export class Game {
     return this.boards[player].view(true);
   }
 
+  ownShipsRemaining(player: Player): number {
+    return this.boards[player].remaining;
+  }
+
   targetBoard(player: Player): readonly VisibleCell[] {
     return this.boards[opponent(player)].view(false);
   }

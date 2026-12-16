@@ -31,7 +31,7 @@ function shipOutline(board: readonly OwnCell[], index: number): string {
   return edges.join(' ');
 }
 
-function makeBoard(table: HTMLTableElement, fire?: (coordinate: string) => void): (board: readonly OwnCell[]) => void {
+function makeBoard(table: HTMLTableElement, activate?: (button: HTMLButtonElement) => void) {
   function heading(row: HTMLTableRowElement, text: string, scope: 'row' | 'col'): void {
     const cell = document.createElement('th');
     cell.scope = scope;
@@ -53,7 +53,7 @@ function makeBoard(table: HTMLTableElement, fire?: (coordinate: string) => void)
     for (let col = 0; col < SIZE; col++) {
       const cell = line.insertCell();
       const coordinate = formatCoordinate({ row, col });
-      if (!fire) {
+      if (!activate) {
         cells.push({ cell, marker: cell, coordinate });
         continue;
       }
@@ -68,7 +68,7 @@ function makeBoard(table: HTMLTableElement, fire?: (coordinate: string) => void)
         tabStop = button;
         button.tabIndex = 0;
       });
-      button.addEventListener('click', () => fire(coordinate));
+      button.addEventListener('click', () => activate(button));
       button.addEventListener('keydown', event => {
         const step = arrowSteps[event.key];
         if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -84,32 +84,65 @@ function makeBoard(table: HTMLTableElement, fire?: (coordinate: string) => void)
       cells.push({ cell, marker: button, coordinate });
     }
   }
-  return board => board.forEach((state, index) => {
+  return (board: readonly OwnCell[], canSelect?: boolean) => board.forEach((state, index) => {
     const { cell, marker, coordinate } = cells[index];
-    if (!fire) {
+    if (!activate) {
       const outline = shipOutline(board, index);
       if (outline) cell.dataset.outline = outline;
       else delete cell.dataset.outline;
+    } else if (canSelect === undefined) {
+      marker.removeAttribute('aria-disabled');
+    } else {
+      marker.setAttribute('aria-disabled', String(!canSelect || state !== 'unknown'));
     }
     if (cell.className === state) return;
     const { glyph, label } = symbols[state];
     cell.className = state;
     marker.textContent = glyph;
-    marker.setAttribute('aria-label', fire ? `${coordinate}: ${label}` : label);
+    marker.setAttribute('aria-label', activate ? `${coordinate}: ${label}` : label);
   });
 }
 
+const mobile = matchMedia('(max-width: 48rem)');
 const showFleet = makeBoard(document.querySelector<HTMLTableElement>('#fleet')!);
-const showWaters = makeBoard(document.querySelector<HTMLTableElement>('#waters')!, coordinate => match.command(coordinate));
+const showWaters = makeBoard(document.querySelector<HTMLTableElement>('#waters')!, button => {
+  if (!mobile.matches) match.command(button.title);
+  else if (button.getAttribute('aria-disabled') !== 'true') selectTarget(button);
+});
+const boards = document.querySelector<HTMLElement>('.boards')!;
+const boardButtons = document.querySelectorAll<HTMLButtonElement>('.board-switch button');
+const watersCount = document.querySelector<HTMLElement>('#waters-count')!;
+const fleetCount = document.querySelector<HTMLElement>('#fleet-count')!;
+const target = document.querySelector<HTMLElement>('#target')!;
+const fireShot = document.querySelector<HTMLButtonElement>('#fire-shot')!;
+const shotControls = document.querySelector<HTMLElement>('.shot-controls')!;
 const enemyCount = document.querySelector<HTMLElement>('#enemy-count')!;
 const enemyShips = document.querySelector<HTMLUListElement>('#enemy-ships')!;
 const status = document.querySelector<HTMLParagraphElement>('#status')!;
+const latestShotStatus = document.querySelector<HTMLParagraphElement>('#latest-shot')!;
 const history = document.querySelector<HTMLOListElement>('#history')!;
 const historyScroll = document.querySelector<HTMLDivElement>('.history-scroll')!;
 const notice = document.querySelector<HTMLParagraphElement>('#notice')!;
 const form = document.querySelector<HTMLFormElement>('#command-form')!;
 const input = document.querySelector<HTMLInputElement>('#command')!;
 let lastRenderedShot: ShotRecord | undefined;
+let selectedTarget: HTMLButtonElement | undefined;
+
+function selectTarget(button?: HTMLButtonElement): void {
+  selectedTarget?.removeAttribute('data-selected');
+  selectedTarget = button;
+  button?.setAttribute('data-selected', '');
+  target.textContent = button ? `Target: ${button.title}` : 'Choose a cell';
+  fireShot.disabled = !button;
+}
+
+function showBoard(view: string): void {
+  boards.dataset.view = view;
+  for (const button of boardButtons) {
+    button.setAttribute('aria-pressed', String(button.getAttribute('aria-controls') === view));
+  }
+  shotControls.hidden = view !== 'waters';
+}
 
 function showEnemyFleet(fleet: readonly FleetGroup[]): void {
   const remaining = fleet.reduce((count, group) => count + group.remaining, 0);
@@ -117,6 +150,7 @@ function showEnemyFleet(fleet: readonly FleetGroup[]): void {
   const count = `${remaining} / ${total}`;
   if (enemyCount.textContent === count) return;
   enemyCount.textContent = count;
+  watersCount.textContent = String(remaining);
 
   enemyShips.replaceChildren();
   for (const group of fleet) {
@@ -137,6 +171,10 @@ function showEnemyFleet(fleet: readonly FleetGroup[]): void {
   }
 }
 
+function resultLabel(shot: ShotRecord): string {
+  return shot.result[0].toUpperCase() + shot.result.slice(1);
+}
+
 function makeHistoryTurn(turn: TurnRecord, index: number): HTMLLIElement {
   const entry = document.createElement('li');
   entry.className = 'history-turn';
@@ -155,7 +193,7 @@ function makeHistoryTurn(turn: TurnRecord, index: number): HTMLLIElement {
     target.textContent = shot.target;
     const result = document.createElement('span');
     result.className = shot.result;
-    result.textContent = `${symbols[shot.result].glyph} ${shot.result[0].toUpperCase()}${shot.result.slice(1)}`;
+    result.textContent = `${symbols[shot.result].glyph} ${resultLabel(shot)}`;
     row.append(target, result);
     shots.append(row);
   }
@@ -177,29 +215,82 @@ function render(match: Match): void {
   const { scrollTop, scrollHeight, clientHeight } = historyScroll;
   const followLatest = scrollHeight - clientHeight - scrollTop <= 2;
   showFleet(match.fleet);
-  showWaters(match.waters);
+  showWaters(match.waters, mobile.matches ? match.turn === 'human' : undefined);
+  if (selectedTarget?.getAttribute('aria-disabled') === 'true') selectTarget();
+  fleetCount.textContent = String(match.fleetRemaining);
   showEnemyFleet(match.enemyFleet);
   const turn = match.winner
     ? (match.winner === 'human' ? 'You win!' : 'Computer wins.')
     : (match.turn === 'human' ? 'Your turn' : 'Computer’s turn');
   if (status.textContent !== turn) status.textContent = turn;
+  const lastTurn = match.history.at(-1);
+  const latestShot = lastTurn?.shots.at(-1);
+  const latest = lastTurn && latestShot
+    ? `${lastTurn.player === 'human' ? 'You' : 'Computer'} · ${latestShot.target} ${resultLabel(latestShot)}`
+    : 'No shots yet';
+  if (latestShotStatus.textContent !== latest) latestShotStatus.textContent = latest;
 
   notice.textContent = match.notice ?? '';
   notice.hidden = !match.notice;
   showHistory(match.history, followLatest);
 }
 
+const historyPanel = document.querySelector<HTMLElement>('.history-panel')!;
+const mobileHistory = document.querySelector<HTMLDetailsElement>('#mobile-history')!;
+const mobileCommands = document.querySelector<HTMLDetailsElement>('#mobile-commands')!;
+const commandTools = document.querySelector<HTMLElement>('.command-tools')!;
+const legend = document.querySelector<HTMLElement>('.legend')!;
+const fleetStatus = document.querySelector<HTMLElement>('.fleet-status')!;
+const controls = document.querySelector<HTMLElement>('.controls')!;
+
+function syncLayout(): void {
+  if (mobile.matches) {
+    mobileHistory.append(historyPanel);
+    mobileCommands.append(commandTools);
+    controls.after(legend, fleetStatus);
+    commandTools.prepend(notice);
+  } else {
+    mobileHistory.before(historyPanel);
+    controls.before(legend);
+    boards.append(fleetStatus);
+    controls.prepend(notice);
+    controls.append(commandTools);
+  }
+  selectTarget();
+  render(match);
+  historyScroll.scrollTop = historyScroll.scrollHeight;
+}
+
 const match = new Match(render);
-render(match);
+syncLayout();
+mobile.addEventListener('change', syncLayout);
+mobileHistory.addEventListener('toggle', () => {
+  if (mobileHistory.open) historyScroll.scrollTop = historyScroll.scrollHeight;
+});
+for (const button of boardButtons) {
+  button.addEventListener('click', () => showBoard(button.getAttribute('aria-controls')!));
+}
+fireShot.addEventListener('click', () => {
+  if (!selectedTarget) return;
+  const coordinate = selectedTarget.title;
+  if (document.activeElement === fireShot) selectedTarget.focus({ preventScroll: true });
+  selectTarget();
+  match.command(coordinate);
+});
+function runTerminalCommand(command: string): void {
+  selectTarget();
+  if (command.trim().toLowerCase() === 'restart') showBoard('waters');
+  match.command(command);
+  input.value = '';
+}
+
 form.addEventListener('submit', event => {
   event.preventDefault();
-  match.command(input.value);
-  input.value = '';
+  runTerminalCommand(input.value);
   input.focus({ preventScroll: true });
 });
 document.querySelector<HTMLButtonElement>('#help-command')!.addEventListener('click', () => match.command('help'));
 document.querySelector<HTMLButtonElement>('#restart-command')!.addEventListener('click', () => {
-  match.command('restart');
-  input.value = '';
+  runTerminalCommand('restart');
 });
-if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+if (!mobile.matches && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
