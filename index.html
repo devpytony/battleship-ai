@@ -10,7 +10,11 @@
   <body>
     <main>
       <header>
-        <div class="brand"><span aria-hidden="true">&lt; <b>&gt;</b></span> devnull.express</div>
+        <span id="new-tab" hidden>Opens in a new tab</span>
+        <a class="brand" href="https://devnull.express" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab" title="Opens in a new tab">
+          <span class="brand-mark" aria-hidden="true"><span>&lt;</span><span>&gt;</span></span>
+          devnull.express
+        </a>
         <div class="game-heading">
           <div class="title-group">
             <h1>Battleship <span class="title-suffix">AI</span></h1>
@@ -111,6 +115,10 @@
           <summary>Shot history</summary>
         </details>
       </div>
+      <footer class="site-footer">
+        <span>Technology for life, not life for technology.</span>
+        <span>By <a href="https://devnull.express" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab" title="Opens in a new tab">DevPyTony</a></span>
+      </footer>
       <dialog id="new-match-dialog" aria-labelledby="new-match-title">
         <form id="new-match-form">
           <h2 id="new-match-title">New match</h2>

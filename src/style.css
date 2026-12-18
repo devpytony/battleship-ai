@@ -6,6 +6,7 @@
   --panel: #151d26;
   --line: #405267;
   --accent: #85cefa;
+  --accent-hover: #b0e1fc;
   --muted: #a4b5c8;
 }
 
@@ -20,9 +21,32 @@ main {
   border-radius: 1.1rem;
   background: #101923;
 }
-.brand { color: var(--muted); font-size: 0.75rem; }
-.brand span { color: #58a8ef; font-weight: bold; }
-.brand b { color: #ffc284; }
+a { color: var(--accent); text-underline-offset: 0.19em; }
+a:hover { color: var(--accent-hover); }
+a:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 3px; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.55rem;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.86rem;
+}
+.brand-mark { display: inline-flex; gap: 0.16rem; font-weight: 700; }
+.brand-mark span:first-child { color: #58a8ef; }
+.brand-mark span:last-child { color: #ffc284; }
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #304355;
+  margin-top: 1rem;
+}
 .title-group h1 { margin: 0; font-size: var(--title-size); }
 .title-suffix { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .game-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.35rem 0.75rem; margin: 0.2rem 0 0.9rem; }
@@ -424,33 +448,34 @@ button:focus-visible, summary:focus-visible, .history-scroll:focus-visible { out
 .dialog-actions { display: grid; grid-template-columns: minmax(0, 0.65fr) minmax(0, 1fr); gap: 0.6rem; margin-top: 1rem; font-size: 0.85rem; }
 
 @media (width > 48rem) and (max-height: 60rem) {
-  main { margin-block: 0.5rem; padding-block: 0.75rem; }
-  .game-heading { margin-bottom: 0.55rem; }
+  main { margin-block: 0.25rem; padding-block: 0.35rem; }
+  .game-heading { margin: 0 0 0.35rem; }
+  .site-footer { margin-top: 0.45rem; padding-top: 0.4rem; }
   .mode-guide { margin-bottom: 0.4rem; }
-  .terminal { padding-block: 0.75rem; }
+  .terminal { padding-block: 0.35rem; }
   .turn-summary {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 0.15rem 0.75rem;
-    margin-bottom: 0.45rem;
-    padding-bottom: 0.35rem;
+    margin-bottom: 0.25rem;
+    padding-bottom: 0.25rem;
   }
   #latest-shot { margin: 0; }
   [data-mode="submarine"] .depth-switch { margin-bottom: 0.45rem; }
   .boards {
-    /* Leave room for the header, turn controls, and collapsed help on short windows. */
+    /* Leave room for the header, turn controls, collapsed help, and footer on short windows. */
     --board-height-reserve: 23rem;
     --board-size-limit: clamp(15.5rem, calc(100dvh - var(--board-height-reserve)), 26.5rem);
     grid-template-columns: repeat(2, minmax(0, var(--board-size-limit)));
     justify-content: center;
     row-gap: 0.45rem;
   }
-  [data-mode="submarine"] .boards { --board-height-reserve: 29rem; }
+  [data-mode="submarine"] .boards { --board-height-reserve: 30rem; }
   .boards table { line-height: 1; }
   .legend { margin-top: 0.4rem; }
-  .fleet-status { margin-top: 0.4rem; padding-top: 0.35rem; }
-  #command-panel { margin-top: 0.45rem; }
+  .fleet-status { margin-top: 0.25rem; padding-top: 0.25rem; }
+  #command-panel { margin-top: 0.25rem; }
   summary { min-height: 2.25rem; padding-block: 0.45rem; }
 }
 
