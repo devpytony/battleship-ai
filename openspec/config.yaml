@@ -1,0 +1,31 @@
+schema: spec-driven
+githubCopilot:
+  cloudAgent: false
+skillsScope: project
+
+context: |
+  Write all OpenSpec artifacts, code, comments, default UI copy, and tests in English (localized Russian radio strings and command tables live inside explicit `ru` language modules/prompts).
+  Preserve existing Classic and Submarine rules, deterministic `src/game.ts` engine, dark nautical terminal visual tokens (`src/style.css`), `>= 44px` touch targets, keyboard accessibility, mobile `<= 48rem` ergonomics, and full offline `AI OFF` play without login or API keys.
+  Keep the TypeScript frontend free of new runtime npm dependencies unless explicitly approved. Keep the Python FastAPI backend minimal (`fastapi`, `uvicorn`, `httpx`, `pydantic`, plus `python-multipart` when voice upload is added) and use Python stdlib `sqlite3`, `hashlib.scrypt`, and `hmac`.
+  Never expose LLM/voice API keys, session signing secrets, or hidden player fleet coordinates to the browser or model prompts.
+  Keep specifications focused strictly on product and engineering requirements inside this repository; production hosting, TLS, secret provisioning, and infrastructure volumes remain outside repository scope.
+
+rules:
+  proposal:
+    - State explicitly what is out of scope alongside what changes.
+    - Mark backend API endpoints, persistence additions, and platform restrictions clearly.
+  specs:
+    - Keep each requirement concise (under 500 characters) and focused on one observable behavior.
+    - Include deterministic WHEN/THEN acceptance scenarios covering edge cases, quota exhaustion, fallback behavior, keyboard/touch accessibility, and invalid inputs.
+  tasks:
+    - Order tasks by dependency into small reviewable milestones (M1-M4) suitable for VS Code with GitHub Copilot.
+    - Include automated test coverage (TypeScript `npm run check` and Python backend tests) and an explicit verification command inside each task group.
+
+operations:
+  apply:
+    guidance:
+      - Run `npm run check` after each frontend task group and Python unit/API tests after each backend task group.
+      - Update OpenSpec artifacts instead of silently diverging from approved requirements during implementation.
+  archive:
+    guidance:
+      - Confirm frontend checks, backend tests, Docker Compose build/smoke verification, and browser visual checks pass before archiving.

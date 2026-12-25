@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 820" width="1240" height="820" role="img" aria-label="Proposed design mockup: Desktop live game interface with AI Captain ON and CH-16 voice radio">
+  <title>Proposed design mockup: Desktop live game interface with AI Captain ON and CH-16 voice radio</title>
+  <style>
+    text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #e9edf2; }
+    .muted { fill: #a4b5c8; }
+    .accent { fill: #85cefa; }
+    .mint { fill: #6ee7b7; }
+    .sub { fill: #8adfd4; }
+    .orange { fill: #ffc284; }
+    .sunk { fill: #ffa4a4; }
+    .mine { fill: #d7bcff; }
+    .dark-text { fill: #101923; font-weight: 700; }
+    .bold { font-weight: 700; }
+  </style>
+  <rect width="1240" height="820" fill="#0c121a"/>
+  <rect x="18" y="14" width="1204" height="792" rx="16" fill="#101923" stroke="#304355"/>
+
+  <rect x="34" y="26" width="1172" height="22" rx="5" fill="#1b3648" stroke="#405267"/>
+  <text x="620" y="40.5" font-size="10" text-anchor="middle" class="accent bold">PROPOSED DESIGN MOCKUP — NOT A LIVE SCREENSHOT</text>
+
+  <!-- Brand & User Status -->
+  <text x="38" y="70" font-size="12" class="muted"><tspan fill="#58a8ef" font-weight="700">&lt;</tspan><tspan fill="#ffc284" font-weight="700">&gt;</tspan> devnull.express</text>
+  <text x="1202" y="70" font-size="11.5" text-anchor="end" class="muted">Signed in as <tspan fill="#e9edf2" font-weight="700">@captain_kestrel</tspan> · <tspan class="accent">112 moves left</tspan></text>
+
+  <!-- Title + Active AI ON Button -->
+  <text x="38" y="106" font-size="26" class="bold">Battleship</text>
+  <rect x="206" y="78" width="192" height="36" rx="6" fill="#13332b" stroke="#6ee7b7"/>
+  <text x="220" y="103" font-size="20" class="bold">AI</text>
+  <rect x="252" y="86" width="52" height="20" rx="10" fill="#0e2620" stroke="#6ee7b7"/>
+  <text x="278" y="100" font-size="10" text-anchor="middle" class="mint bold">● ON</text>
+  <text x="314" y="100" font-size="11" class="orange bold">🌶 SALTY</text>
+
+  <rect x="1010" y="80" width="96" height="32" rx="5" fill="#1b3648"/>
+  <text x="1058" y="100" font-size="12" text-anchor="middle" class="accent bold">Submarine</text>
+  <rect x="1116" y="80" width="86" height="32" rx="6" fill="#101923" stroke="#405267"/>
+  <text x="1159" y="100" font-size="12" text-anchor="middle">New match</text>
+
+  <!-- Main Terminal Container -->
+  <rect x="34" y="126" width="1172" height="632" rx="12" fill="#151d26" stroke="#405267"/>
+
+  <!-- Turn Summary -->
+  <circle cx="58" cy="152" r="4.5" fill="#85cefa"/>
+  <text x="72" y="156" font-size="14" class="bold">Your turn <tspan font-size="12" font-weight="400" class="muted">· AI Captain · D:7 · −1 · Hit</tspan></text>
+  <rect x="974" y="140" width="214" height="24" rx="5" fill="#101923" stroke="#304355"/>
+  <text x="1081" y="156" font-size="11" text-anchor="middle" class="muted">deepseek-flash · 0.78s</text>
+  <line x1="50" y1="172" x2="1190" y2="172" stroke="#304355"/>
+
+  <!-- CH-16 Captain's Radio Strip -->
+  <rect x="50" y="182" width="1140" height="40" rx="8" fill="#101923" stroke="#8adfd4"/>
+  <!-- Mini waveform -->
+  <rect x="64" y="196" width="3" height="12" rx="1.5" fill="#8adfd4"/>
+  <rect x="70" y="191" width="3" height="22" rx="1.5" fill="#8adfd4"/>
+  <rect x="76" y="197" width="3" height="10" rx="1.5" fill="#8adfd4"/>
+  <rect x="82" y="193" width="3" height="18" rx="1.5" fill="#8adfd4"/>
+  <text x="98" y="206" font-size="11" class="sub bold">CH-16 · CAPTAIN</text>
+  <text x="218" y="206" font-size="12.5">“Son of a gun, right through my flagship’s hull?! Enjoy D:7 on Shallow!”</text>
+  <rect x="1114" y="190" width="30" height="24" rx="4" fill="#151d26" stroke="#405267"/>
+  <text x="1129" y="206" font-size="12" text-anchor="middle">↻</text>
+  <rect x="1150" y="190" width="30" height="24" rx="4" fill="#151d26" stroke="#405267"/>
+  <text x="1165" y="206" font-size="12" text-anchor="middle">🔊</text>
+
+  <!-- Depth Switch -->
+  <rect x="50" y="232" width="372" height="32" rx="6" fill="#101923" stroke="#405267"/>
+  <text x="236" y="252" font-size="12" text-anchor="middle" class="muted"><tspan fill="#e9edf2" font-weight="700">0</tspan> Surface</text>
+  <rect x="434" y="232" width="372" height="32" rx="6" fill="#1b2b3b" stroke="#85cefa"/>
+  <text x="620" y="252" font-size="12" text-anchor="middle"><tspan class="accent bold">−1</tspan> Shallow</text>
+  <rect x="818" y="232" width="372" height="32" rx="6" fill="#101923" stroke="#405267"/>
+  <text x="1004" y="252" font-size="12" text-anchor="middle" class="muted"><tspan fill="#e9edf2" font-weight="700">−2</tspan> Deep</text>
+
+  <!-- Left: Fleet Board (360x360) -->
+  <text x="50" y="286" font-size="13" class="bold">Your fleet <tspan font-weight="400" class="muted">(Shallow −1)</tspan></text>
+  <rect x="50" y="294" width="340" height="340" rx="4" fill="#152635" stroke="#304355"/>
+  <!-- Grid hints -->
+  <g stroke="#304355" stroke-width="1">
+    <line x1="84" y1="294" x2="84" y2="634"/><line x1="118" y1="294" x2="118" y2="634"/><line x1="152" y1="294" x2="152" y2="634"/><line x1="186" y1="294" x2="186" y2="634"/><line x1="220" y1="294" x2="220" y2="634"/><line x1="254" y1="294" x2="254" y2="634"/><line x1="288" y1="294" x2="288" y2="634"/><line x1="322" y1="294" x2="322" y2="634"/><line x1="356" y1="294" x2="356" y2="634"/>
+    <line x1="50" y1="328" x2="390" y2="328"/><line x1="50" y1="362" x2="390" y2="362"/><line x1="50" y1="396" x2="390" y2="396"/><line x1="50" y1="430" x2="390" y2="430"/><line x1="50" y1="464" x2="390" y2="464"/><line x1="50" y1="498" x2="390" y2="498"/><line x1="50" y1="532" x2="390" y2="532"/><line x1="50" y1="566" x2="390" y2="566"/><line x1="50" y1="600" x2="390" y2="600"/>
+  </g>
+  <!-- Sample submarines, hit & mine on Fleet -->
+  <rect x="85" y="329" width="100" height="32" fill="#214456" stroke="#8adfd4" stroke-width="1.5"/>
+  <text x="101" y="350" font-size="14" text-anchor="middle" class="accent">◆</text>
+  <text x="135" y="350" font-size="14" text-anchor="middle" class="accent">◆</text>
+  <text x="169" y="350" font-size="14" text-anchor="middle" class="accent">◆</text>
+  <rect x="153" y="499" width="32" height="32" fill="#362d2b" stroke="#8adfd4" stroke-width="1.5"/>
+  <text x="169" y="520" font-size="14" text-anchor="middle" class="orange bold">X</text>
+  <rect x="187" y="499" width="32" height="32" fill="#214456" stroke="#8adfd4" stroke-width="1.5"/>
+  <text x="203" y="520" font-size="14" text-anchor="middle" class="accent">◆</text>
+  <rect x="85" y="533" width="32" height="32" fill="#2b2540"/>
+  <text x="101" y="554" font-size="14" text-anchor="middle" class="mine">✦</text>
+
+  <!-- Center: Enemy Waters Board (340x340) -->
+  <text x="418" y="286" font-size="13" class="bold">Enemy waters <tspan font-weight="400" class="muted">(Shallow −1)</tspan></text>
+  <rect x="418" y="294" width="340" height="340" rx="4" fill="#152635" stroke="#304355"/>
+  <g stroke="#304355" stroke-width="1">
+    <line x1="452" y1="294" x2="452" y2="634"/><line x1="486" y1="294" x2="486" y2="634"/><line x1="520" y1="294" x2="520" y2="634"/><line x1="554" y1="294" x2="554" y2="634"/><line x1="588" y1="294" x2="588" y2="634"/><line x1="622" y1="294" x2="622" y2="634"/><line x1="656" y1="294" x2="656" y2="634"/><line x1="690" y1="294" x2="690" y2="634"/><line x1="724" y1="294" x2="724" y2="634"/>
+    <line x1="418" y1="328" x2="758" y2="328"/><line x1="418" y1="362" x2="758" y2="362"/><line x1="418" y1="396" x2="758" y2="396"/><line x1="418" y1="430" x2="758" y2="430"/><line x1="418" y1="464" x2="758" y2="464"/><line x1="418" y1="498" x2="758" y2="498"/><line x1="418" y1="532" x2="758" y2="532"/><line x1="418" y1="566" x2="758" y2="566"/><line x1="418" y1="600" x2="758" y2="600"/>
+  </g>
+  <!-- Locked target B:5, hits, sunk -->
+  <rect x="453" y="431" width="32" height="32" fill="#284354" stroke="#85cefa" stroke-width="2"/>
+  <text x="469" y="452" font-size="16" text-anchor="middle" class="accent bold">+</text>
+  <rect x="555" y="397" width="32" height="32" fill="#362d2b"/>
+  <text x="571" y="418" font-size="14" text-anchor="middle" class="orange bold">X</text>
+  <rect x="657" y="533" width="66" height="32" fill="#152635" stroke="#ffa4a4" stroke-width="1.5"/>
+  <text x="673" y="554" font-size="14" text-anchor="middle" class="sunk bold">@</text>
+  <text x="707" y="554" font-size="14" text-anchor="middle" class="sunk bold">@</text>
+  <text x="537" y="418" font-size="14" text-anchor="middle" class="muted">•</text>
+  <text x="605" y="418" font-size="14" text-anchor="middle" class="muted">•</text>
+
+  <!-- PTT + Aim-to-Fire Bar -->
+  <rect x="50" y="646" width="708" height="46" rx="8" fill="#101923" stroke="#405267"/>
+  <rect x="58" y="653" width="166" height="32" rx="6" fill="#151d26" stroke="#85cefa"/>
+  <text x="141" y="673" font-size="11.5" text-anchor="middle" class="accent bold">🎙 Hold [V] to speak</text>
+  <text x="238" y="666" font-size="12" class="accent bold">Target locked: B:5 · −1</text>
+  <text x="238" y="682" font-size="10.5" class="muted">Say “Fire” / press Fire, or say a new coordinate / banter</text>
+  <rect x="664" y="653" width="84" height="32" rx="6" fill="#85cefa"/>
+  <text x="706" y="673" font-size="12" text-anchor="middle" class="dark-text">Fire</text>
+
+  <!-- Inline CH-16 text banter bar -->
+  <rect x="50" y="702" width="708" height="38" rx="6" fill="#101923" stroke="#405267"/>
+  <text x="64" y="725" font-size="12" class="sub bold">CH-16 &gt;</text>
+  <text x="128" y="725" font-size="11.5" class="muted">Type B:5, “level down”, or talk trash to the captain...</text>
+  <rect x="684" y="703" width="73" height="36" rx="5" fill="#27394b"/>
+  <text x="720" y="725" font-size="12" text-anchor="middle" class="bold">Send</text>
+
+  <!-- Right Column: Unified Shot & Radio Log -->
+  <line x1="784" y1="278" x2="784" y2="740" stroke="#405267"/>
+  <text x="802" y="294" font-size="15" class="bold">Shot &amp; Radio log</text>
+  <text x="1186" y="294" font-size="11" text-anchor="end" class="muted">Latest at bottom</text>
+  <line x1="802" y1="304" x2="1186" y2="304" stroke="#405267"/>
+
+  <text x="810" y="330" font-size="12.5" class="accent bold">Turn 6 · You</text>
+  <text x="826" y="350" font-size="12" class="orange">E:4 · 0   X Hit</text>
+  <line x1="802" y1="368" x2="1186" y2="368" stroke="#304355"/>
+
+  <rect x="802" y="378" width="384" height="58" rx="6" fill="#101923"/>
+  <text x="812" y="398" font-size="12" class="muted bold">CH-16 · You <tspan font-weight="400" font-size="10.5">(banter)</tspan></text>
+  <text x="822" y="420" font-size="11.5" font-style="italic">“How’s that battleship holding up?”</text>
+  <line x1="802" y1="448" x2="1186" y2="448" stroke="#304355"/>
+
+  <rect x="802" y="458" width="384" height="104" rx="6" fill="#1b2633"/>
+  <rect x="802" y="458" width="3" height="104" fill="#85cefa"/>
+  <text x="816" y="480" font-size="12.5" class="sub bold">Turn 7 · AI Captain</text>
+  <text x="830" y="500" font-size="12" class="orange">D:7 · −1  X Hit</text>
+  <text x="830" y="524" font-size="11" class="muted" font-style="italic">“Son of a gun, right through my flagship’s</text>
+  <text x="830" y="542" font-size="11" class="muted" font-style="italic">hull?! Enjoy D:7 on Shallow!”</text>
+
+  <!-- Footer -->
+  <line x1="34" y1="772" x2="1206" y2="772" stroke="#304355"/>
+  <text x="38" y="794" font-size="11.5" class="muted">Technology for life, not life for technology.</text>
+  <text x="1202" y="794" font-size="11.5" text-anchor="end" class="muted"><tspan fill="#e9edf2" font-weight="700">148</tspan> captains · <tspan fill="#e9edf2" font-weight="700">612</tspan> AI matches · By <tspan class="accent">DevPyTony</tspan></text>
+</svg>
