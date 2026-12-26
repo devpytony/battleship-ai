@@ -7,26 +7,30 @@ Provides the hybrid AI Captain opponent, strict legal-target enforcement, honest
 ## ADDED Requirements
 
 ### Requirement: Hybrid tactical candidate selection in TypeScript
-`src/strategy.ts` SHALL preserve `classicStrategy` unchanged for `AI OFF` and expose a pure `selectTacticalCandidates` helper returning `5` to `8` distinct legal targets (or all remaining targets when fewer than `5` exist) tagged by tactical role (`finish-line`, `finish-hit`, `hunt-parity`, `probe-depth`, `mine-cautious`, `wildcard`) across Classic and Submarine modes.
+`src/strategy.ts` SHALL preserve `classicStrategy` unchanged for `AI OFF` and expose a pure `selectTacticalCandidates` helper returning `5` to `8` distinct legal targets (or all remaining targets when fewer than `5` exist) tagged by tactical role (`finish-line`, `finish-hit`, `hunt-parity`, `probe-depth`, `mine-cautious`, `wildcard`) across Classic and Submarine modes, using parity as a soft priority rather than a hard filter so 1-cell ships stay reachable.
 
 #### Scenario: Generating legal tagged candidates during active pursuit
 - **WHEN** `selectTacticalCandidates` runs on a board containing an unsunk hit line and remaining legal targets
-- **THEN** every returned candidate is a distinct member of `legalTargets`, line-continuation cells are ranked first with `finish-line` or `finish-hit` tags, and no already-shot cells are included
+- **THEN** every returned candidate is a distinct member of `legalTargets`, line-continuation cells are ranked first with `finish-line` or `finish-hit` tags, cells diagonally adjacent to unsunk hits are deprioritized for hunting, and no already-shot cells are included
+
+#### Scenario: Preserving legal hunt targets when only one-cell surface ships remain
+- **WHEN** `selectTacticalCandidates` runs on a surface board where `EnemyInventory` shows only 1-cell vessels remaining and non-parity cells remain untried
+- **THEN** the selector does not eliminate non-parity legal targets and still returns up to `8` valid open-water candidates from `legalTargets`
 
 #### Scenario: Generating Submarine candidates across three depths
 - **WHEN** `selectTacticalCandidates` runs in Submarine mode with mines armed on deeper layers
-- **THEN** returned candidates include valid `depth` values (`0`, `-1`, or `-2`) present in `legalTargets` and reflect remaining enemy vessel inventory
+- **THEN** returned candidates include valid `depth` values (`0`, `-1`, or `-2`) present in `legalTargets`, reflect remaining `EnemyInventory`, and deprioritize submerged layers once all submarines are sunk
 
 ### Requirement: Honest information boundary and LLM move proxy
 `POST /api/ai/move` SHALL call the configured OpenAI-compatible LLM (`deepseek-flash` default, `thinking: disabled`, `json_object`, bounded `max_tokens`) using only submitted legal candidates, visible match summary, and events describing damage to the AI's own ships, returning a validated target from the submitted candidates plus a short in-character radio line.
 
 #### Scenario: Selecting a legal move and reacting to own-ship damage
 - **WHEN** the frontend calls `POST /api/ai/move` with valid candidates and a recent event reporting that the player hit the AI's 4-cell battleship
-- **THEN** the backend omits any hidden player fleet data from the prompt, receives structured JSON from the LLM, verifies `choice_id` belongs to the submitted candidates, logs token usage and latency, and returns `{ target, reply, latency_ms, quota }`
+- **THEN** the backend omits any hidden player fleet data from the prompt, receives structured JSON from the LLM, verifies `choice_id` belongs to the submitted candidates, logs per-call token/rank telemetry, and returns `{ target, reply, latency_ms, repaired: false, selected_candidate_rank, selected_candidate_tag, quota }`
 
 #### Scenario: Repairing invalid model JSON or out-of-list target choice
 - **WHEN** the upstream LLM returns malformed JSON or a coordinate absent from the submitted candidates
-- **THEN** the backend selects the top-ranked legal candidate deterministically without violating game rules and still returns a valid target (or safe fallback status)
+- **THEN** the backend selects `candidates[0]` deterministically without violating game rules, returns `repaired: true` with `selected_candidate_rank: null`, and logs the call as repaired rather than a genuine rank-1 model choice
 
 ### Requirement: Captain personalities, bilingual prompts, and prompt-injection boundaries
 The backend SHALL support `Standard` and `Salty` (playful PG-13 mild naval profanity without hate speech or slurs) tones across `EN` (default) and `RU` prompts, wrapping untrusted player radio banter in explicit delimiters so players cannot alter game rules, extract hidden prompts, or reveal ship coordinates.

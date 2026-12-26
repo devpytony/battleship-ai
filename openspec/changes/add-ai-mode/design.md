@@ -13,7 +13,7 @@ See [proposal.md](proposal.md) for scope and the delta specifications under `spe
 **Goals:**
 - Keep `AI OFF` 100% functional offline with zero login, zero API keys, and zero regressions to Classic or Submarine gameplay, tests, or compact desktop/mobile layouts.
 - Deliver an engaging, reactive **AI Captain** powered by a hybrid architecture (TypeScript tactical candidate generator + Python FastAPI LLM proxy defaulting to `deepseek-flash` with `thinking: disabled`), keeping typical text-match API costs around ~\$0.006–\$0.012 under strict daily/global budget guards.
-- Support zero-PII registration (`callsign` + `passphrase`) persisted in SQLite (`users`, `matches`, `usage_daily`) to track community counters, personal `W – L` history, daily quotas, and transparent LLM usage telemetry.
+- Support zero-PII registration (`callsign` + `passphrase`) persisted in SQLite (`users`, `matches`, `usage_daily`, `ai_calls`) to track community counters, personal `W – L` history, daily quotas, and structured per-call LLM telemetry (tokens by call type, cache hits, latency, candidate rank, and repair/error rates).
 - Support bilingual (`EN` default, `RU` secondary) captain personalities (`Standard` and `Salty`) and non-turn-consuming CH-16 radio banter.
 - Deliver desktop-only voice radio (`🎙 PTT` / `V` hotkey, explicit `Aim → Fire` safety confirmation, Web Audio bandpass radio filter + squelch + sonar ping, pluggable `VoiceProvider` TTS) while keeping mobile cleanly text-only.
 - Maintain a clean, idiomatic Python backend (`FastAPI`, `Uvicorn`, `httpx`, `Pydantic`, stdlib `sqlite3`/`hashlib.scrypt`/`hmac`) and zero new frontend runtime npm dependencies.
@@ -42,7 +42,7 @@ See [proposal.md](proposal.md) for scope and the delta specifications under `spe
 ### 2. Zero-PII Authentication, SQLite Schema & Quota Guardrails (`server/db.py`, `server/auth.py`)
 
 - **Database Engine:** Python stdlib `sqlite3` pointed at `BATTLESHIP_DB_PATH` (default `./data/battleship.db`, WAL mode enabled, foreign keys on, automatic schema creation on startup).
-- **Schema (3 tables):**
+- **Schema (4 tables):**
 
 ```sql
 CREATE TABLE IF NOT EXISTS users (
@@ -79,7 +79,38 @@ CREATE TABLE IF NOT EXISTS usage_daily (
   latency_ms_sum INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day)
 );
+
+CREATE TABLE IF NOT EXISTS ai_calls (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT NOT NULL,                     -- UTC ISO-8601 timestamp
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  match_id TEXT,                                -- client match UUID when applicable
+  call_kind TEXT NOT NULL,                      -- 'move' | 'chat' | 'match_end' | 'stt' | 'tts'
+  mode TEXT,                                    -- 'classic' | 'submarine' | NULL
+  tone TEXT,                                    -- 'standard' | 'salty' | NULL
+  lang TEXT,                                    -- 'en' | 'ru' | NULL
+  model TEXT NOT NULL,                          -- active configured model identifier
+  prompt_tokens INTEGER NOT NULL DEFAULT 0,
+  cached_prompt_tokens INTEGER NOT NULL DEFAULT 0,
+  completion_tokens INTEGER NOT NULL DEFAULT 0,
+  latency_ms INTEGER NOT NULL DEFAULT 0,
+  candidate_count INTEGER,                      -- move only: submitted legal candidates
+  selected_candidate_rank INTEGER,              -- move only: 1-based rank (NULL if repaired/error)
+  selected_candidate_tag TEXT,                  -- move only: chosen candidate tag
+  selected_top_candidate INTEGER,               -- move only: 1 if clean rank-1 choice, 0 otherwise, NULL if repaired/error
+  repaired INTEGER NOT NULL DEFAULT 0,          -- 1 if malformed JSON / out-of-list choice_id repaired
+  status TEXT NOT NULL                          -- 'ok' | 'repaired' | 'upstream_error' | 'timeout'
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_calls_created_at ON ai_calls (created_at);
+CREATE INDEX IF NOT EXISTS idx_ai_calls_match_id ON ai_calls (match_id);
 ```
+
+- **Per-Call Telemetry Hygiene (`ai_calls`):**
+  - Every upstream call (`move`, `chat`, `match_end`, plus `stt` and `tts` in M3/M4) appends one structured telemetry row to `ai_calls` alongside the atomic `usage_daily` rollup—storing **zero** raw prompts, banter messages, transcripts, or PII.
+  - Extract cached input tokens when reported by OpenAI-compatible/DeepSeek responses (`usage.prompt_tokens_details.cached_tokens` or `usage.prompt_cache_hit_tokens`, defaulting to `0`).
+  - **Honest decision attribution:** On `POST /api/ai/move`, `selected_candidate_rank` (1-based) and `selected_top_candidate` (`1` iff rank is `1`, `0` otherwise) are populated **only** when the model returns a valid `choice_id` from the submitted list (`status = 'ok'`, `repaired = 0`). When the backend repairs malformed JSON or an out-of-list `choice_id` by selecting `candidates[0]`, it records `repaired = 1`, `status = 'repaired'`, `selected_candidate_tag = candidates[0].tag`, and leaves `selected_candidate_rank = NULL` and `selected_top_candidate = NULL` so fallback repairs are never misattributed as genuine top-1 model choices.
+  - Failed or timed-out upstream calls still append an `ai_calls` row (`status = 'upstream_error'` or `'timeout'`, measured `latency_ms`) while refunding the reserved `usage_daily` quota.
 
 - **Auth Hygiene without Friction:**
   - Callsign validation: `^[A-Za-z0-9_-]{3,24}$`; uniqueness enforced on `username_norm = username.lower()`.
@@ -111,7 +142,7 @@ All API responses are JSON (`application/json`). Error responses share `{ "error
 | `POST /api/auth/login` | Public | Body `{ username, password }`. Returns `200` with status payload + `Set-Cookie: bs_session`. Error: `401 invalid_credentials`. |
 | `POST /api/auth/logout` | Optional | Clears `bs_session` cookie; returns `200 { ok: true }`. |
 | `PATCH /api/ai/preferences` | Required | Body `{ tone?: 'standard'\|'salty', lang?: 'en'\|'ru' }`. Persists preferences on `users` and returns updated preferences. |
-| `POST /api/ai/move` | Required | Body `{ match_id, mode, tone, lang, turn_number, streak_index, candidates: Candidate[], context: MoveContext }`. Returns `{ target: { row, col, depth? }, reply: string \| null, latency_ms, fallback: false, quota, match_moves }`. Errors: `401`, `422`, `429 user_quota_exceeded \| global_quota_exceeded`, `503 ai_disabled \| upstream_error`. |
+| `POST /api/ai/move` | Required | Body `{ match_id, mode, tone, lang, turn_number, streak_index, candidates: Candidate[], context: MoveContext }`. Returns `{ target: { row, col, depth? }, reply: string \| null, latency_ms, repaired: boolean, fallback: false, selected_candidate_rank: number \| null, selected_candidate_tag: string \| null, quota, match_moves }`. Errors: `401`, `422`, `429 user_quota_exceeded \| global_quota_exceeded`, `503 ai_disabled \| upstream_error`. |
 | `POST /api/ai/chat` | Required | Body `{ match_id, mode, tone, lang, message (<= 240 chars), context: BanterContext }`. Returns `{ reply: string, latency_ms, quota }`. Never mutates turn order. |
 | `POST /api/ai/match-end` | Required | Body `{ match_id, winner: 'human'\|'computer', tone, lang, summary }`. Updates `matches.result` & `finished_at` (idempotent if already finished) and returns `{ reply: string \| null, stats }`. |
 | `POST /api/ai/transcribe` *(M4)* | Required | Multipart audio upload (`<= 6s`, `<= 512 KB`, `lang` hint) → returns `{ transcript: string, quota }`. |
@@ -126,7 +157,7 @@ All API responses are JSON (`application/json`). Error responses share `{ "error
     export type CandidateTag =
       | 'finish-line'      // extends 2+ aligned hits
       | 'finish-hit'       // adjacent to an unsunk hit
-      | 'hunt-parity'      // checkerboard parity matching largest surviving vessel
+      | 'hunt-parity'      // parity/density priority weighted by surviving vessel lengths (soft priority, never hard filter)
       | 'probe-depth'      // unexplored depth in Submarine mode
       | 'mine-cautious'    // lower mine density layer / away from triggered mines
       | 'wildcard';        // valid exploratory cell for variety
@@ -137,7 +168,11 @@ All API responses are JSON (`application/json`). Error responses share `{ "error
       score: number;
     }>;
     ```
-  - Every candidate is guaranteed to belong to `legalTargets`.
+  - Every candidate is guaranteed to belong to `legalTargets`, ordered highest-priority first.
+  - **Engine-rule awareness (`src/game.ts`):**
+    - Because the surface fleet includes four 1-cell ships (`FLEET = [4, 3, 3, 2, 2, 2, 1, 1, 1, 1]`), checkerboard parity (`hunt-parity`) is strictly a **scoring priority** while ships of length `>= 2` remain on that layer—never a hard elimination filter. When only 1-cell surface ships survive (or parity cells are exhausted), search falls back smoothly across all legal open-water cells.
+    - Because ships cannot touch orthogonally or diagonally, hunt scoring deprioritizes cells diagonally adjacent to any unsunk `hit` cell (sunk halos are already auto-marked as `miss` by `src/game.ts`).
+    - In Submarine mode, check `inventory.ships` and `inventory.submarines`: once all submarines are sunk (`submarines` remaining `=== 0`), deprioritize submerged depths (`-1`, `-2`) where only hidden mines remain; once all surface ships are sunk, prioritize submerged layers.
 - **Honest Information Boundary (`MoveContext`):**
   - The LLM receives ONLY:
     - `candidates` (5–8 legal targets with tags),
@@ -185,14 +220,16 @@ All API responses are JSON (`application/json`). Error responses share `{ "error
 - **Desktop-Only Voice Radio (`src/voice.ts`, `src/radioAudio.ts`) — M3 & M4:**
   - **Platform gate:** Voice UI (`🎙 Hold [V]` PTT button, `🔊/🔇` mute, `↻` replay, voice selector in Command Post) is active **only** on desktop viewports (`matchMedia('(min-width: 48.0625rem) and (pointer: fine)')`). On mobile (`<= 48rem` or coarse pointer), voice controls are omitted from gameplay and Command Post shows `"Voice & radio audio: Desktop only. Text AI Captain & banter work normally on mobile."`
   - **Two-Step Aim → Fire Voice Command Parser (`parseVoiceCommand(transcript, mode, lang)` — pure & unit-tested):**
-    - Normalizes NATO phonetic (`Alpha`..`Juliett`), raw letters (`A`..`J`), and Russian equivalents (`Альфа`/`А`, `Браво`/`Б`, ..., `Джульетта`/`Ж`/`Й`, `1..10`) plus depth keywords (`surface`/`поверхность`, `shallow`/`мелководье`, `deep`/`глубина`, `dive`/`глубже`, `level up/down`/`всплытие`), fire keywords (`fire`/`shoot`/`огонь`/`пли`), and cancel keywords (`cancel`/`отмена`).
+    - Normalizes case, punctuation, NATO phonetic (`Alpha`..`Juliett`), raw letters (`A`..`J`), Russian equivalents (`Альфа`/`А`, `Браво`/`Б`, ..., `Джульетта`/`Ж`/`Й`, `1..10`), optional short radio fillers (`target`, `aim`, `lock`, `at`, `on`, `please`, `цель`, `на`, `по`), depth keywords (`surface`/`поверхность`, `shallow`/`мелководье`, `deep`/`глубина`, `dive`/`глубже`, `level up/down`/`всплытие`), fire keywords (`fire`/`shoot`/`огонь`/`пли`), cancel keywords (`cancel`/`отмена`), and negation markers (`don't`, `do not`, `not`, `never`, `no`, `не`, `отставить`).
+    - **Strict command-only matching (anti-accidental-fire guardrail):** Because a single PTT channel serves both firing orders and free-form banter, command intents (`aim`, `aim-and-fire`, `fire-locked`, `depth`, `cancel`) match **only** when the entire utterance (after removing punctuation and short radio fillers) contains strictly valid command tokens and **zero** negation markers or extra conversational words. Any sentence, joke, bluff, or negation that happens to mention a coordinate or `"fire"` (e.g., `"No way my sub is at Bravo 5, fire away!"`, `"Don't fire at Alpha 1"`, `"Я точно не на Браво 5, огонь слабый"`) MUST fall through to `{ kind: 'banter', text }` without firing or mutating the locked target.
     - Returns typed discriminated union:
-      - `{ kind: 'aim', target }` → locks target via `selectTarget` + plays target-lock beep; waits for `Fire` / `Огонь` (or click).
-      - `{ kind: 'aim-and-fire', target }` → when phrase contains both coordinate and fire keyword (`"Bravo 5, fire!"` / `«Браво 5, огонь!»`), aims and fires immediately.
-      - `{ kind: 'fire-locked' }` → fires the currently locked target (or notices `"No target locked"`).
-      - `{ kind: 'depth', step }` / `{ kind: 'cancel' }`
-      - `{ kind: 'banter', text }` → non-command speech routed to `POST /api/ai/chat`.
+      - `{ kind: 'aim', target }` → command-only target phrase (`"Bravo 5"`, `"Target Deep Bravo 5"`, `"Браво 5"`) locks target via `selectTarget` + plays target-lock beep; waits for `Fire` / `Огонь` (or click).
+      - `{ kind: 'aim-and-fire', target }` → command-only target + fire phrase (`"Bravo 5, fire!"`, `"Deep, Charlie 4, fire"`, `"Браво 5, огонь!"`) aims and fires immediately.
+      - `{ kind: 'fire-locked' }` → command-only `"Fire"` / `"Огонь"` fires the currently locked target (or notices `"No target locked"`).
+      - `{ kind: 'depth', step }` / `{ kind: 'cancel' }` → command-only depth or cancel orders.
+      - `{ kind: 'banter', text }` → all conversational speech routed to `POST /api/ai/chat`.
   - **Web Audio API Radio Effect (`src/radioAudio.ts`):**
+    - Keep `src/radioAudio.ts` cleanly decoupled from Battleship rules and DOM state (exposing a pure Web Audio radio-effect chain and cue triggers) so the audio pipeline remains self-contained and reusable.
     - Decoded TTS `AudioBuffer` routes through `BiquadFilterNode` (`bandpass`, `frequency = 1500 Hz`, `Q = 1.2`) + subtle `WaveShaperNode` soft clip + synthesized 60 ms white-noise squelch burst on TX open/close + 900 Hz sonar ping on Submarine depth change.
     - Respects a quick `🔊 / 🔇` mute toggle and `prefers-reduced-motion` / user gesture unlock (`AudioContext.resume()`).
   - **`VoiceProvider` Abstraction:**
@@ -243,13 +280,13 @@ VOICE_TTS_MODEL=
 ### 9. Comprehensive Test Plan
 
 - **Frontend Unit Tests (`npm run check` via `node --test`):**
-  - `src/strategy.test.ts`: `selectTacticalCandidates` guarantees all candidates are distinct legal targets, prioritizes `finish-line` / `finish-hit`, respects Submarine depths & triggered mines, and preserves `classicStrategy` behavior.
+  - `src/strategy.test.ts`: `selectTacticalCandidates` guarantees all candidates are distinct legal targets, prioritizes `finish-line` / `finish-hit`, avoids diagonally adjacent hunt cells around unsunk hits, never starves 1-cell surface endgames via hard parity filtering, deprioritizes cleared Submarine strata, and preserves `classicStrategy` behavior.
   - `src/match.test.ts`: async strategy resolution, `AbortSignal` cancellation on `restart` / `AI OFF` toggle mid-request, `aiThinking` state transitions, hit-streak `streak_index` increments, and graceful fallback to `classicStrategy` on rejection/timeout.
-  - `src/voice.test.ts`: `parseVoiceCommand` covering EN NATO (`"Bravo 5"`, `"Deep, Charlie 4, fire!"`, `"Fire"`, `"Dive"`, `"Cancel"`, free banter), RU (`"Браво 5"`, `"Б 5 огонь"`, `"Глубже"`, `"Отмена"`, banter), invalid coordinates, and Classic vs Submarine depth filtering.
+  - `src/voice.test.ts`: `parseVoiceCommand` covering EN NATO (`"Bravo 5"`, `"Deep, Charlie 4, fire!"`, `"Fire"`, `"Dive"`, `"Cancel"`, free banter), RU (`"Браво 5"`, `"Б 5 огонь"`, `"Глубже"`, `"Отмена"`, banter), anti-accidental-fire conversational guardrails (`"No way my sub is at Bravo 5, fire away!"`, `"Don't fire at Alpha 1"`, `"Я не на Браво 5, огонь у тебя слабый"` -> `banter`), invalid coordinates, and Classic vs Submarine depth filtering.
 - **Backend Unit & API Tests (`pytest` / `unittest` under `server/tests/`):**
   - `test_auth.py`: registration validation, case-insensitive duplicate callsign (`409`), `scrypt` password verification, cookie signing/tamper rejection, honeypot rejection, IP registration rate limit (`429`), logout.
-  - `test_quotas_and_stats.py`: SQLite schema bootstrap, `matches_count` increments only when `moves_count >= 1`, `W – L` tracking via `/api/ai/match-end` (idempotent), per-user daily move/banter ceilings (`429`), global daily ceiling (`429`), refund on upstream 5xx failure, UTC day rollover.
-  - `test_ai_endpoints.py`: mocked `httpx` responses for `POST /api/ai/move` (valid JSON, `thinking: disabled` payload check, invalid candidate repair/fallback, timeout handling), `POST /api/ai/chat` (banter quota, length validation, prompt-injection wrapper), `ai_enabled: false` mode when `AI_API_KEY` is unset, and `POST /api/ai/transcribe` / `POST /api/ai/tts` validation in M3/M4.
+  - `test_quotas_and_stats.py`: SQLite schema bootstrap (including `ai_calls`), `matches_count` increments only when `moves_count >= 1`, `W – L` tracking via `/api/ai/match-end` (idempotent), per-user daily move/banter ceilings (`429`), global daily ceiling (`429`), refund on upstream 5xx failure alongside `'upstream_error'`/`'timeout'` `ai_calls` logging, UTC day rollover.
+  - `test_ai_endpoints.py`: mocked `httpx` responses for `POST /api/ai/move` (valid JSON, `thinking: disabled` payload check, `ai_calls` persistence with `cached_prompt_tokens`, `selected_candidate_rank`, and `selected_top_candidate`, invalid candidate repair recording `repaired=1` with `selected_candidate_rank=NULL`, timeout handling), `POST /api/ai/chat` (banter quota, `call_kind='chat'` logging, length validation, prompt-injection wrapper), `POST /api/ai/match-end` (`call_kind='match_end'` logging), `ai_enabled: false` mode when `AI_API_KEY` is unset, and `POST /api/ai/transcribe` / `POST /api/ai/tts` validation & `ai_calls` logging in M3/M4.
 - **End-to-End & Container Verification:**
   - `docker compose up --build -d` serves `/` (`200`) and `GET /api/ai/status` (`200`) from port `8081` both with and without `AI_API_KEY`, persists SQLite across container restart, and preserves `AI OFF` offline play.
   - Browser verification on desktop (`1280 × 800`) and mobile (`390 × 844`): Auth `<dialog>`, Command Post, `AI ON` radio strip, banter log, zero horizontal overflow, keyboard focus/Escape return, and absence of voice controls on mobile.

@@ -39,7 +39,7 @@ On mobile viewports (`<= 48rem` or coarse pointers), `AI ON` SHALL operate fully
 - **THEN** the board grid and standard `Target` + `Fire` row render with zero horizontal overflow, no `PTT` or audio-mute controls appear on screen, opening Command Post shows a bottom-sheet with the `Voice & radio audio: Desktop only` notice, and captain replies render in text
 
 ### Requirement: Desktop Push-to-Talk voice commands with Aim-to-Fire confirmation
-On desktop (`> 48rem` with fine pointer) when voice radio is enabled, the app SHALL provide a `🎙` Push-to-Talk button and `V` hotkey parsing spoken EN and RU commands via an explicit **Aim -> Fire** protocol (`Bravo 5` locks target -> `Fire` / `Огонь` shoots; `Bravo 5, Fire!` shoots immediately; `Dive`/`Surface`/`Cancel` control depth/selection; non-commands route to CH-16 banter).
+On desktop (`> 48rem` with fine pointer) when voice radio is enabled, the app SHALL provide a `🎙` Push-to-Talk button and `V` hotkey parsing EN/RU utterances via strict command-only **Aim -> Fire** rules (`Bravo 5` locks -> `Fire`/`Огонь` shoots; standalone `Bravo 5, Fire!` shoots immediately; `Dive`/`Surface`/`Cancel` control depth/selection), routing any conversational phrase or negation safely to CH-16 banter.
 
 #### Scenario: Two-step voice targeting prevents misheard shots
 - **WHEN** a desktop user holds `V` (or `🎙`) and says `"Bravo 5"` (or `"Deep, Bravo 5"` in Submarine mode)
@@ -48,6 +48,10 @@ On desktop (`> 48rem` with fine pointer) when voice radio is enabled, the app SH
 #### Scenario: Single-phrase fire, depth control, and banter routing
 - **WHEN** a desktop user speaks `"Bravo 5, fire!"`, `"Level down"`, `"Cancel"`, or `"Where is your battleship?"`
 - **THEN** `"Bravo 5, fire!"` selects and fires `B:5` immediately, `"Level down"` steps Submarine depth down, `"Cancel"` clears the locked target, and the free-form question routes to `POST /api/ai/chat` without consuming a turn
+
+#### Scenario: Conversational chatter mentioning coordinates never triggers a shot
+- **WHEN** a desktop user speaks a joke, bluff, or negation containing a coordinate and fire keyword (such as `"No way my sub is at Bravo 5, fire away!"`, `"Don't fire at Alpha 1"`, or `"Я не на Браво 5, огонь слабый"`)
+- **THEN** `parseVoiceCommand` returns `{ kind: 'banter', text }` without firing a shot or overwriting the currently locked target
 
 ### Requirement: Desktop Web Audio radio filter and pluggable VoiceProvider TTS
 On desktop when voice output is enabled, captain replies SHALL play through a Web Audio API naval radio chain (bandpass filter `400-2800 Hz`, synthesized squelch clicks, and Submarine sonar ping) via a pluggable `VoiceProvider` (`EN` Kokoro WebGPU / Kokoro API first, `RU` cloud TTS adapter in M4, and `speechSynthesis` fallback) with quick mute (`🔊/🔇`) and replay (`↻`) controls.
