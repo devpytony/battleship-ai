@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides zero-PII callsign/passphrase registration and session authentication, SQLite persistence for users, played AI matches, and daily LLM usage telemetry, community counters, and strict per-user and global daily quota guardrails for Battleship AI.
+Provides zero-PII callsign/passphrase registration and session authentication, SQLite persistence for users, played AI matches, daily quota rollups, and append-only per-call AI telemetry (`ai_calls`), community counters, and strict per-user and global daily quota guardrails for Battleship AI.
 
 ## ADDED Requirements
 
@@ -57,3 +57,15 @@ The backend SHALL enforce separate per-user daily caps for AI moves and radio ba
 #### Scenario: Updating and reloading captain preferences
 - **WHEN** an authenticated user submits `PATCH /api/ai/preferences` with `{ "tone": "salty", "lang": "ru" }`
 - **THEN** the server persists both fields on the user row and subsequent `GET /api/ai/status` responses reflect `tone: "salty"` and `lang: "ru"`
+
+### Requirement: Per-call AI telemetry and honest decision attribution
+The backend SHALL append one structured telemetry row per upstream AI call (`move`, `chat`, `match_end`, `stt`, `tts`) to SQLite `ai_calls` storing model, tokens (prompt, cached prompt, completion), latency, and status without storing prompt text or PII; for `move` calls it SHALL also log `candidate_count`, `selected_candidate_tag`, `repaired`, and (only when un-repaired) `selected_candidate_rank` and `selected_top_candidate`.
+
+#### Scenario: Recording valid move, banter, and cached-token telemetry
+- **WHEN** `POST /api/ai/move` succeeds with the LLM selecting the second submitted candidate and reporting cached prompt tokens, followed by a `POST /api/ai/chat` call
+- **THEN** `ai_calls` contains a `'move'` row with `status = 'ok'`, `repaired = 0`, `selected_candidate_rank = 2`, `selected_top_candidate = 0`, and non-zero `cached_prompt_tokens`, plus a separate `'chat'` row with its own token counts and latency
+
+#### Scenario: Separating repaired moves and upstream failures from genuine choices
+- **WHEN** `POST /api/ai/move` repairs an invalid model `choice_id` to `candidates[0]` or fails with an upstream timeout/5xx
+- **THEN** a repaired move is logged with `status = 'repaired'`, `repaired = 1`, `selected_candidate_rank = NULL`, and `selected_top_candidate = NULL`
+- **AND** a failed or timed-out call is logged with `status = 'upstream_error'` or `'timeout'` even after its reserved quota is refunded
